@@ -52,8 +52,13 @@ jobs:
   # ============================================
   build-and-deploy:
     name: Build & Deploy
-    uses: Accenture-NEU/312826_ci-cd/.github/workflows/app-build-deploy.yml@dev
+    uses: Accenture-NEU/312826_ci-cd/.github/workflows/py-k8s-build-deploy.yml@dev
     with:
+
+      # Working directory where the application source code is located
+      # Prefixed automatically to dockerfile, docker-context, and k8s-manifests-path
+      working-directory: python-fastapi
+
       # ─────────────────────────────────────────────────────────────────────────
       # ENVIRONMENT CONFIGURATION
       # ─────────────────────────────────────────────────────────────────────────
