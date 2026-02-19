@@ -68,6 +68,7 @@ env:
   PYTHON_VERSION: '3.11'
   ECR_REPOSITORY: 'sre-devops/golden-fastapi-template'
   K8S_NAMESPACE_TARGET: 'golden-fastapi'
+  WORKING_DIRECTORY: 'python-fastapi'
 
 jobs:
   # ============================================
@@ -76,6 +77,9 @@ jobs:
   test:
     name: Test & Lint
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.WORKING_DIRECTORY }}
     
     steps:
       - name: Checkout Repository
@@ -86,6 +90,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip'
+          cache-dependency-path: ${{ env.WORKING_DIRECTORY }}/pyproject.toml
 
       - name: Install Dependencies
         run: |
@@ -111,7 +116,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
-          path: coverage.xml
+          path: ${{ env.WORKING_DIRECTORY }}/coverage.xml
           retention-days: 7
 
   # ============================================
@@ -160,6 +165,9 @@ jobs:
     needs: [test, determine-environment]
     runs-on: ubuntu-latest
     environment: ${{ needs.determine-environment.outputs.environment }}
+    defaults:
+      run:
+        working-directory: ${{ env.WORKING_DIRECTORY }}
     permissions:
       id-token: write
       contents: read
@@ -184,8 +192,8 @@ jobs:
         with:
           ecr-repository: ${{ env.ECR_REPOSITORY }}
           aws-region: ${{ vars.AWS_REGION }}
-          dockerfile: Dockerfile
-          context: .
+          dockerfile: ${{ env.WORKING_DIRECTORY }}/Dockerfile
+          context: ${{ env.WORKING_DIRECTORY }}
           image-tag: ${{ github.sha }}
           additional-tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
@@ -209,6 +217,9 @@ jobs:
     if: needs.determine-environment.outputs.should-deploy == 'true'
     runs-on: ubuntu-latest
     environment: ${{ needs.determine-environment.outputs.environment }}
+    defaults:
+      run:
+        working-directory: ${{ env.WORKING_DIRECTORY }}
     permissions:
       id-token: write
       contents: read
@@ -271,7 +282,7 @@ jobs:
         id: deploy
         uses: Accenture-NEU/312826_ci-cd/.github/actions/k8s-deploy@dev
         with:
-          manifests-path: k8s/
+          manifests-path: ${{ env.WORKING_DIRECTORY }}/k8s/
           namespace: ${{ env.K8S_NAMESPACE_TARGET }}
           image: ${{ needs.build.outputs.image-uri }}
           image-placeholder: golden-fastapi-template
@@ -305,6 +316,9 @@ jobs:
     name: Security Scan
     needs: build
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.WORKING_DIRECTORY }}
     # Only run on PRs or main branch
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
     
@@ -316,7 +330,7 @@ jobs:
         uses: aquasecurity/trivy-action@0.28.0
         with:
           scan-type: 'fs'
-          scan-ref: '.'
+          scan-ref: ${{ env.WORKING_DIRECTORY }}
           format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'CRITICAL,HIGH'
