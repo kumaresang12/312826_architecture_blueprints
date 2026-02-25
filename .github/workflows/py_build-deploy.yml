@@ -64,6 +64,14 @@ on:
         type: boolean
         default: false
 
+# =============================================================================
+# Required Permissions for GITHUB_TOKEN
+# =============================================================================
+permissions:
+  contents: write
+  id-token: write
+  actions: read
+
 env:
   PYTHON_VERSION: '3.11'
   ECR_REPOSITORY: 'sre-devops/golden-fastapi-template'

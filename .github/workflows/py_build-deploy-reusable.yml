@@ -40,6 +40,14 @@ on:
         type: boolean
         default: false
 
+# =============================================================================
+# Required Permissions for GITHUB_TOKEN
+# =============================================================================
+permissions:
+  contents: write
+  id-token: write
+  actions: read
+
 jobs:
   # ============================================
   # JOB: BUILD AND DEPLOY (Reusable Workflow)
