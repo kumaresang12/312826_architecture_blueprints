@@ -20,7 +20,7 @@ from app.telemetry import instrument_app, setup_telemetry
 
 logger = structlog.get_logger(__name__)
 
-# Comment to trigger build in main
+# Comment to trigger build in main 2
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
