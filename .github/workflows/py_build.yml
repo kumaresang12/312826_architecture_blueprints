@@ -97,6 +97,8 @@ jobs:
           elif [[ "$REF" == refs/tags/v* ]]; then
             IS_RELEASE="true"
           
+          fi
+            
           echo "should_build=${SHOULD_BUILD}" >> $GITHUB_OUTPUT
           echo "is_release=${IS_RELEASE}" >> $GITHUB_OUTPUT
           
