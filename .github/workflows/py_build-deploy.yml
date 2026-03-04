@@ -161,63 +161,18 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       environment: ${{ steps.env.outputs.environment }}
-      should-deploy: ${{ steps.env.outputs.should_deploy }}
+      should_deploy: ${{ steps.env.outputs.should_deploy }}
+      is_production: ${{ steps.env.outputs.is_production }}
     
     steps:
       - name: Determine Target Environment
         id: env
-        run: |
-          # Manual trigger with explicit environment
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            ENV="${{ inputs.environment }}"
-            DEPLOY="${{ inputs.deploy }}"
-          
-          # Release tags (v*) -> prod01, manual deploy with approval
-          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            ENV="prod01"
-            DEPLOY="false"  # Production requires manual approval via GitHub Environment
-          
-          # Push to main -> prod01, manual deploy with approval
-          elif [ "${{ github.ref }}" == "refs/heads/main" ]; then
-            ENV="prod01"
-            DEPLOY="false"  # Production requires manual approval via GitHub Environment
-          
-          # Push to release/* -> uat (staging), manual deploy
-          elif [[ "${{ github.ref }}" == refs/heads/release/* ]]; then
-            ENV="uat"
-            DEPLOY="false"
-          
-          # Push to hotfix/* -> uat, then prod01
-          elif [[ "${{ github.ref }}" == refs/heads/hotfix/* ]]; then
-            ENV="uat"
-            DEPLOY="false"
-          
-          # Push to dev -> dev01 (development), auto-deploy
-          elif [ "${{ github.ref }}" == "refs/heads/dev" ]; then
-            ENV="dev01"
-            DEPLOY="true"
-          
-          # Push to feat/* or bugfix/* -> sandbox (devops11), no auto-deploy
-          elif [[ "${{ github.ref }}" == refs/heads/feat/* ]] || [[ "${{ github.ref }}" == refs/heads/bugfix/* ]]; then
-            ENV="devops11"
-            DEPLOY="false"
-          
-          # Pull request -> test environment, auto-deploy
-          elif [ "${{ github.event_name }}" == "pull_request" ]; then
-            ENV="test"
-            DEPLOY="true"
-          
-          # Fallback -> sandbox
-          else
-            ENV="devops11"
-            DEPLOY="false"
-          fi
-          
-          echo "environment=${ENV}" >> $GITHUB_OUTPUT
-          echo "should_deploy=${DEPLOY}" >> $GITHUB_OUTPUT
-          
-          echo "📋 Target Environment: ${ENV}"
-          echo "🚀 Will Deploy: ${DEPLOY}"
+        uses: Accenture-NEU/312826_ci-cd/.github/actions/determine-environment@dev
+        with:
+          git-ref: ${{ github.ref }}
+          pr-number: ${{ github.event.pull_request.number }}
+          manual-environment: ${{ inputs.environment }}
+          manual-deploy: ${{ inputs.deploy }}
 
   # ============================================
   # JOB 3: BUILD AND PUSH TO ECR
@@ -250,40 +205,13 @@ jobs:
 
       - name: Determine Image Tags
         id: image-tags
-        run: |
-          SHORT_SHA="${GITHUB_SHA:0:7}"
-          ENV="${{ needs.determine-environment.outputs.environment }}"
-          TAGS="sha-${SHORT_SHA}"
-          
-          # Add branch tag (sanitized)
-          if [[ "${{ github.ref }}" == refs/heads/* ]]; then
-            BRANCH="${{ github.ref_name }}"
-            BRANCH_TAG=$(echo "$BRANCH" | sed 's/\//-/g')
-            TAGS="${TAGS},branch-${BRANCH_TAG}"
-          fi
-          
-          # Add PR tag
-          if [ "${{ github.event_name }}" == "pull_request" ]; then
-            TAGS="${TAGS},pr-${{ github.event.pull_request.number }}"
-          fi
-          
-          # Add semver tag for release tags
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            VERSION="${{ github.ref_name }}"
-            TAGS="${TAGS},${VERSION}"
-          fi
-          
-          # Add latest tag on main
-          if [ "${{ github.ref }}" == "refs/heads/main" ]; then
-            TAGS="${TAGS},latest"
-          fi
-          
-          # Add environment-latest tag
-          TAGS="${TAGS},${ENV}-latest"
-          
-          echo "tags=${TAGS}" >> $GITHUB_OUTPUT
-          echo "primary_tag=sha-${SHORT_SHA}" >> $GITHUB_OUTPUT
-          echo "📋 Image tags: ${TAGS}"
+        uses: Accenture-NEU/312826_ci-cd/.github/actions/determine-image-tags@dev
+        with:
+          sha: ${{ github.sha }}
+          ref: ${{ github.ref }}
+          ref-name: ${{ github.ref_name }}
+          pr-number: ${{ github.event.pull_request.number }}
+          environment: ${{ needs.determine-environment.outputs.environment }}
 
       - name: Build and Push to ECR
         id: build-push
@@ -313,7 +241,7 @@ jobs:
   deploy:
     name: Deploy - ${{ needs.determine-environment.outputs.environment }}
     needs: [build, determine-environment]
-    if: needs.determine-environment.outputs.should-deploy == 'true'
+    if: needs.determine-environment.outputs.should_deploy == 'true'
     runs-on: ubuntu-latest
     environment: ${{ needs.determine-environment.outputs.environment }}
     defaults:
