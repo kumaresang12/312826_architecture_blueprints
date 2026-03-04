@@ -9,36 +9,52 @@
 # - Kubernetes deployment
 #
 # Prerequisites:
-# 1. GitHub Environments must be configured (devops03, prod01, etc.)
-# 2. Environment variables: AWS_ACCOUNT_ID, AWS_REGION
-# 3. IAM role must allow this repository (312826_architecture-security-poc)
+# 1. GitHub Environments must be configured with AWS_ACCOUNT_ID, AWS_REGION
+# 2. GitHub Environment branch restrictions must be configured
+# 3. IAM role must allow repos matching 312826_*
 #
-# Deployment Flow:
-# 1. Run tests with coverage gate
-# 2. Build Docker image
-# 3. Push to ECR
-# 4. Deploy to EKS (on main branch or manual trigger)
+# Branch → Environment Mapping:
+#   main, v* tags  → prod01   (manual deploy, requires approval)
+#   release/*      → uat      (manual deploy)
+#   hotfix/*       → uat      (manual deploy)
+#   dev            → dev01    (auto-deploy)
+#   feat/*, bugfix/* → devops11 (manual deploy)
+#   Pull Request   → test     (auto-deploy)
+#
+# Image Tags:
+#   sha-<7char>    - Immutable commit reference
+#   branch-<name>  - Latest from branch (mutable)
+#   pr-<number>    - Pull request preview
+#   v<semver>      - Release version (on tags)
+#   latest         - Latest from main
+#   <env>-latest   - Latest deployed to environment
 # =============================================================================
 
 name: Python Build, Test, and Deploy (Fine grained)
 
 on:
-#   push:
-#     branches:
-#       - main
-#       - develop
-#     paths-ignore:
-#       - '**.md'
-#       - 'docs/**'
-#       - '.vscode/**'
+  push:
+    branches:
+      - main
+      - dev
+      - 'feat/**'
+      - 'bugfix/**'
+      - 'hotfix/**'
+      - 'release/**'
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.vscode/**'
+    tags:
+      - 'v*'
   
-#   pull_request:
-#     branches:
-#       - main
-#       - develop
-#     paths-ignore:
-#       - '**.md'
-#       - 'docs/**'
+  pull_request:
+    branches:
+      - main
+      - dev
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
 
   workflow_dispatch:
     inputs:
@@ -49,7 +65,15 @@ on:
         options:
           - devops11
           - devops15
+          - devops16
+          - devops17
+          - devops18
           - dev01
+          - test
+          - demo
+          - uat
+          - performance
+          - prod01
         default: 'devops11'
       
       deploy:
@@ -146,17 +170,45 @@ jobs:
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
             ENV="${{ inputs.environment }}"
             DEPLOY="${{ inputs.deploy }}"
-          # Push to main -> dev01 (development), with deployment
+          
+          # Release tags (v*) -> prod01, manual deploy with approval
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            ENV="prod01"
+            DEPLOY="false"  # Production requires manual approval via GitHub Environment
+          
+          # Push to main -> prod01, manual deploy with approval
           elif [ "${{ github.ref }}" == "refs/heads/main" ]; then
+            ENV="prod01"
+            DEPLOY="false"  # Production requires manual approval via GitHub Environment
+          
+          # Push to release/* -> uat (staging), manual deploy
+          elif [[ "${{ github.ref }}" == refs/heads/release/* ]]; then
+            ENV="uat"
+            DEPLOY="false"
+          
+          # Push to hotfix/* -> uat, then prod01
+          elif [[ "${{ github.ref }}" == refs/heads/hotfix/* ]]; then
+            ENV="uat"
+            DEPLOY="false"
+          
+          # Push to dev -> dev01 (development), auto-deploy
+          elif [ "${{ github.ref }}" == "refs/heads/dev" ]; then
             ENV="dev01"
             DEPLOY="true"
-          # Push to sandbox -> devops11 (sandbox), no auto-deploy
-          elif [ "${{ github.ref }}" == "refs/heads/dev" ]; then
+          
+          # Push to feat/* or bugfix/* -> sandbox (devops11), no auto-deploy
+          elif [[ "${{ github.ref }}" == refs/heads/feat/* ]] || [[ "${{ github.ref }}" == refs/heads/bugfix/* ]]; then
             ENV="devops11"
+            DEPLOY="false"
+          
+          # Pull request -> test environment, auto-deploy
+          elif [ "${{ github.event_name }}" == "pull_request" ]; then
+            ENV="test"
             DEPLOY="true"
-          # PR -> devops03, no deploy
+          
+          # Fallback -> sandbox
           else
-            ENV="devops03"
+            ENV="devops11"
             DEPLOY="false"
           fi
           
@@ -195,6 +247,43 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
           environment: ${{ needs.determine-environment.outputs.environment }}
 
+      - name: Determine Image Tags
+        id: image-tags
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          ENV="${{ needs.determine-environment.outputs.environment }}"
+          TAGS="sha-${SHORT_SHA}"
+          
+          # Add branch tag (sanitized)
+          if [[ "${{ github.ref }}" == refs/heads/* ]]; then
+            BRANCH="${{ github.ref_name }}"
+            BRANCH_TAG=$(echo "$BRANCH" | sed 's/\//-/g')
+            TAGS="${TAGS},branch-${BRANCH_TAG}"
+          fi
+          
+          # Add PR tag
+          if [ "${{ github.event_name }}" == "pull_request" ]; then
+            TAGS="${TAGS},pr-${{ github.event.pull_request.number }}"
+          fi
+          
+          # Add semver tag for release tags
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VERSION="${{ github.ref_name }}"
+            TAGS="${TAGS},${VERSION}"
+          fi
+          
+          # Add latest tag on main
+          if [ "${{ github.ref }}" == "refs/heads/main" ]; then
+            TAGS="${TAGS},latest"
+          fi
+          
+          # Add environment-latest tag
+          TAGS="${TAGS},${ENV}-latest"
+          
+          echo "tags=${TAGS}" >> $GITHUB_OUTPUT
+          echo "primary_tag=sha-${SHORT_SHA}" >> $GITHUB_OUTPUT
+          echo "📋 Image tags: ${TAGS}"
+
       - name: Build and Push to ECR
         id: build-push
         uses: Accenture-NEU/312826_ci-cd/.github/actions/docker-build-push-ecr@dev
@@ -203,9 +292,8 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
           dockerfile: ${{ env.WORKING_DIRECTORY }}/Dockerfile
           context: ${{ env.WORKING_DIRECTORY }}
-          image-tag: ${{ github.sha }}
-          additional-tags: |
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+          image-tag: ${{ steps.image-tags.outputs.primary_tag }}
+          additional-tags: ${{ steps.image-tags.outputs.tags }}
 
       - name: Build Summary
         run: |
@@ -215,6 +303,7 @@ jobs:
           echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
           echo "| Image URI | \`${{ steps.build-push.outputs.image-uri }}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| Digest | \`${{ steps.build-push.outputs.image-digest }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Tags | \`${{ steps.image-tags.outputs.tags }}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| Environment | ${{ needs.determine-environment.outputs.environment }} |" >> $GITHUB_STEP_SUMMARY
 
   # ============================================
@@ -328,8 +417,14 @@ jobs:
     defaults:
       run:
         working-directory: ${{ env.WORKING_DIRECTORY }}
-    # Only run on PRs or main branch
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
+    # Run on PRs and protected branches (main, dev, release/*, hotfix/*)
+    if: |
+      github.event_name == 'pull_request' ||
+      github.ref == 'refs/heads/main' ||
+      github.ref == 'refs/heads/dev' ||
+      startsWith(github.ref, 'refs/heads/release/') ||
+      startsWith(github.ref, 'refs/heads/hotfix/') ||
+      startsWith(github.ref, 'refs/tags/v')
     
     steps:
       - name: Checkout Repository
