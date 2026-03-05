@@ -16,6 +16,24 @@
 name: Python Template Build and Deploy (Reusable)
 
 on:
+  # push:
+  #   branches:
+  #     - main
+  #     - dev
+  #   paths:
+  #     - 'python-fastapi/**'
+  #     - '!**.md'
+  #     - '!docs/**'
+  #   tags:
+  #     - 'v*'
+  
+  # pull_request:
+  #   branches:
+  #     - dev
+  #   paths:
+  #     - 'python-fastapi/**'
+  #     - '!**.md'
+  #     - '!docs/**'
   workflow_dispatch:
     inputs:
       environment:
