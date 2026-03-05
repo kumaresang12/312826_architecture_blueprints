@@ -37,10 +37,6 @@ on:
     branches:
       - main
       - dev
-      - 'feat/**'
-      - 'bugfix/**'
-      - 'hotfix/**'
-      - 'release/**'
     paths:
       - 'python-fastapi/**'
       - '!**.md'
@@ -50,7 +46,6 @@ on:
   
   pull_request:
     branches:
-      - main
       - dev
     paths:
       - 'python-fastapi/**'

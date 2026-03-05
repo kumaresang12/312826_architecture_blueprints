@@ -24,11 +24,7 @@ on:
   push:
     branches:
       - main
-      - release
       - dev
-      - 'feat/**'
-      - 'bugfix/**'
-      - 'hotfix/**'
     tags:
       - 'v*.*.*'
     paths:
@@ -39,7 +35,6 @@ on:
 
   pull_request:
     branches:
-      - main
       - dev
     paths-ignore:
       - '**.md'
