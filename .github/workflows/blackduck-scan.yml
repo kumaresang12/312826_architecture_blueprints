@@ -40,4 +40,4 @@ jobs:
             --detect.accuracy.required=NONE \
             --detect.force.success=true \
             --detect.detector.search.continue=true \
-            --detect.code.location.name="312826_Reinvention.AI"    
+            --detect.code.location.name=${{ secrets.BLACKDUCK_CODE_LOCATION }}    
