@@ -16,5 +16,5 @@ jobs:
 
     secrets:
       CHECKMARX_URL: ${{ secrets.CHECKMARX_URL }}
-      CHECKMARX_USERNAME: ${{ secrets.CHECKMARX_USERNAME }}
+      CHECKMARX_USER: ${{ secrets.CHECKMARX_USER }}
       CHECKMARX_PASSWORD: ${{ secrets.CHECKMARX_PASSWORD }}

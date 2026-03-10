@@ -9,7 +9,7 @@ on:
     secrets:
       CHECKMARX_URL:
         required: true
-      CHECKMARX_USERNAME:
+      CHECKMARX_USER:
         required: true
       CHECKMARX_PASSWORD:
         required: true
@@ -33,7 +33,7 @@ jobs:
         run: |
           cx auth login \
             --base-uri ${{ secrets.CHECKMARX_URL }} \
-            --username ${{ secrets.CHECKMARX_USERNAME }} \
+            --username ${{ secrets.CHECKMARX_USER }} \
             --password ${{ secrets.CHECKMARX_PASSWORD }}
 
       - name: Run Checkmarx SAST Scan
