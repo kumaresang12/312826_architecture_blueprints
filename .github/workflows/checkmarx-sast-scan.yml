@@ -1,0 +1,20 @@
+name: Checkmarx Security Scan
+
+on:
+  pull_request:
+  push:
+    branches:
+      - dev
+
+
+jobs:
+  sast_scan:
+    uses: Accenture-NEU/312826_architecture_blueprints/.github/workflows/checkmarx-reusable.yml@feat/RIAI-1525-Checkmarx-SAST
+
+    with:
+      project_name: github-${{ github.repository }}
+
+    secrets:
+      CHECKMARX_URL: ${{ secrets.CHECKMARX_URL }}
+      CHECKMARX_USERNAME: ${{ secrets.CHECKMARX_USERNAME }}
+      CHECKMARX_PASSWORD: ${{ secrets.CHECKMARX_PASSWORD }}
