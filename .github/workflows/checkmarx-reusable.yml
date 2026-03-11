@@ -37,9 +37,10 @@ jobs:
         run: |          
           java -jar cx-flow.jar \
             --scan \
-            --f .
+            --f=. \
             --cx-project="First-Test-Scan" \
             --cx-url="${{ secrets.CHECKMARX_URL }}" \
             --cx-user="${{ secrets.CHECKMARX_USER }}" \
             --cx-password="${{ secrets.CHECKMARX_PASSWORD }}" \
+            --app="First-App-Scan"
          
