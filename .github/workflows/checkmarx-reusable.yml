@@ -31,6 +31,7 @@ jobs:
             checkmarx_url: ${{ secrets.CHECKMARX_URL }} # To be stored in GitHub Secrets.
             checkmarx_username: ${{ secrets.CHECKMARX_USER }} # To be stored in GitHub Secrets.
             checkmarx_password: ${{ secrets.CHECKMARX_PASSWORD }} # To be stored in GitHub Secrets.
+            checkmarx_client_secret: ${{ secrets.CHECKMARX_CLIENT_SECRET }}
             
             break_build: false
             scanners: sast
