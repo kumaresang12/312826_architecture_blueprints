@@ -1,0 +1,59 @@
+name: Invicti Scan
+ 
+on:
+  workflow_dispatch: {}  
+
+  pull_request: {}
+ 
+jobs:
+
+  test:
+
+    runs-on: ubuntu-latest
+
+    container:
+
+      image: invicti/scan-cli:latest
+
+    env:
+
+      INVICTI_API_BASE_URL: "https://invicti.accenture.com"
+
+      INVICTI_API_TOKEN: "0a3PDZM58biZH3DrFKjTgASH1eoWMm51oJDZjmXUdNs"
+
+      INVICTI_TARGET_ID: "936bbf6c-a9e6-4399-a6f3-ff7b44cea93e"
+
+      INVICTI_SCAN_AGENT: "CloudAgent"
+
+      INVICTI_SCAN_PROFILE: "Full Scan"
+ 
+    steps:
+
+      - name: Run Invicti Scan CLI
+
+        run: /home/invicti/scancli/ScanCLI
+ 
+      - name: Upload scan artifacts
+
+        if: always()
+
+        uses: actions/upload-artifact@v4
+
+        with:
+
+          name: invicti-scan-results
+
+          path: |
+
+            ./scan-results/**
+
+            ./reports/**
+
+            ./*.json
+
+            ./*.html
+
+          if-no-files-found: ignore
+
+          retention-days: 7
+ 
