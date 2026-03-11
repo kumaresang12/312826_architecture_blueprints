@@ -23,24 +23,16 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
+      - name: Checkmarx CxFlow Action
+        uses: checkmarx-ts/checkmarx-cxflow-github-action@v1.4 #Github Action version
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Download CxFlow JAR
-        run: |
-          curl -L https://github.com/checkmarx-ltd/cx-flow/releases/download/1.7.13/cx-flow-1.7.13.jar -o cx-flow.jar
-
-      - name: Run Checkmarx Scan via CxFlow
-        run: |          
-          java -jar cx-flow.jar \
-            --scan \
-            --f=. \
-            --cx-project="First-Test-Scan" \
-            --cx-url="https://checkmarx.riai-le.accenture.com" \
-            --cx-user="${{ secrets.CHECKMARX_USER }}" \
-            --cx-password="${{ secrets.CHECKMARX_PASSWORD }}" \
-            --app="First-App-Scan"
-         
+            project: "First-Test-Scan" # <-- Insert Checkmarx SAST Project Name
+            
+            checkmarx_url: ${{ secrets.CHECKMARX_URL }} # To be stored in GitHub Secrets.
+            checkmarx_username: ${{ secrets.CHECKMARX_USER }} # To be stored in GitHub Secrets.
+            checkmarx_password: ${{ secrets.CHECKMARX_PASSWORD }} # To be stored in GitHub Secrets.
+            
+            break_build: false
+            scanners: sast
+            bug_tracker: Sarif
+            params: --namespace=${{ github.repository_owner }} --checkmarx.settings-override=true --repo-name=${{ github.event.repository.name }} --branch=${{ github.ref_name }} --cx-flow.filterSeverity --cx-flow.filterCategory  --checkmarx.disable-clubbing=true
