@@ -23,36 +23,24 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Install Checkmarx CLI
-        run: |
-          curl -L https://github.com/checkmarx-ltd/cx-flow/releases/latest/download/cx-flow-linux.zip -o cx.zip
-            unzip cx.zip
-            chmod +x cx
-            sudo mv cx /usr/local/bin/cx
-
-      - name: Authenticate to Checkmarx
-        run: |
-          cx auth login \
-            --base-uri ${{ secrets.CHECKMARX_URL }} \
-            --username ${{ secrets.CHECKMARX_USER }} \
-            --password ${{ secrets.CHECKMARX_PASSWORD }}
-
-      - name: Run Checkmarx SAST Scan
-        run: |
-          cx scan create \
-            --project-name "${{ inputs.project_name }}" \
-            --branch "${{ github.ref_name }}" \
-            --source-dir .
-
-      - name: Generate SARIF Report
-        run: |
-          cx scan report create \
-            --project-name "${{ inputs.project_name }}" \
-            --branch "${{ github.ref_name }}" \
-            --format sarif \
-            --output-path cx-result.sarif
-
-      - name: Upload Results to GitHub Security
-        uses: github/codeql-action/upload-sarif@v3
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
-          sarif_file: cx-result.sarif
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download CxFlow JAR
+        run: |
+          curl -L https://github.com/checkmarx-ltd/cx-flow/releases/download/1.7.13/cx-flow-1.7.13.jar -o cx-flow.jar
+
+      - name: Run Checkmarx Scan via CxFlow
+        run: |
+          java -jar cx-flow.jar \
+            --scan \
+            --app="${{ inputs.project_name }}" \
+            --cx-url="${{ secrets.CHECKMARX_URL }}" \
+            --cx-user="${{ secrets.CHECKMARX_USER }}" \
+            --cx-password="${{ secrets.CHECKMARX_PASSWORD }}" \
+            --cx-branch="${{ github.ref_name }}" \
+            --repo-name="${{ github.repository }}" \
+            --namespace="${{ github.repository_owner }}"
