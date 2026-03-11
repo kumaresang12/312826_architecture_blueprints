@@ -34,13 +34,12 @@ jobs:
           curl -L https://github.com/checkmarx-ltd/cx-flow/releases/download/1.7.13/cx-flow-1.7.13.jar -o cx-flow.jar
 
       - name: Run Checkmarx Scan via CxFlow
-        run: |
+        run: |          
           java -jar cx-flow.jar \
             --scan \
+            --f .
             --cx-project="First-Test-Scan" \
             --cx-url="${{ secrets.CHECKMARX_URL }}" \
             --cx-user="${{ secrets.CHECKMARX_USER }}" \
             --cx-password="${{ secrets.CHECKMARX_PASSWORD }}" \
-            --cx-branch="${{ github.ref_name }}" \
-            --repo-name="${{ github.repository }}" \
-            --namespace="${{ github.repository_owner }}"
+         
