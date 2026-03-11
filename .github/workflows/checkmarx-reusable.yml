@@ -28,10 +28,10 @@ jobs:
         with:
             project: "First-Test-Scan" 
             
-            checkmarx_url: ${{ secrets.CHECKMARX_URL }} # To be stored in GitHub Secrets.
+            checkmarx_url: https://checkmarx.riai-le.accenture.com/ # To be stored in GitHub Secrets.
             checkmarx_username: ${{ secrets.CHECKMARX_USER }} # To be stored in GitHub Secrets.
             checkmarx_password: ${{ secrets.CHECKMARX_PASSWORD }} # To be stored in GitHub Secrets.
-            checkmarx_client_secret: ${{ secrets.CHECKMARX_CLIENT_SECRET }}
+            checkmarx_client_secret: 014DF517-39D1-4453-B7B3-9930C563627C
             
             break_build: false
             scanners: sast
