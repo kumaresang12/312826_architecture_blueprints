@@ -6,6 +6,9 @@ on:
     branches:
       - feat/RIAI-1945-BlackDuckHub-OSS
 
+permissions:
+  contents: read
+
 
 jobs:
   sast_scan:
