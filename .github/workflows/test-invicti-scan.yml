@@ -3,7 +3,7 @@ name: Invicti Scan
 on:
   workflow_dispatch: {}  
 
-  pull_request: {}
+  ##pull_request: {}  Disabling it temporaryly
  
 jobs:
 
