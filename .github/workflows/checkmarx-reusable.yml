@@ -31,7 +31,7 @@ jobs:
             checkmarx_url: ${{ secrets.CHECKMARX_URL }}
             checkmarx_username: ${{ secrets.CHECKMARX_USER }} 
             checkmarx_password: ${{ secrets.CHECKMARX_PASSWORD }} 
-            checkmarx_client_secret: 014DF517-39D1-4453-B7B3-9930C563627C
+            checkmarx_client_secret: ${{ secrets.CHECKMARX_CLIENT_SECRET }}
             github_token: ${{ secrets.GITHUB_TOKEN }}
             incremental: false #disable incremental scan 
             break_build: false
