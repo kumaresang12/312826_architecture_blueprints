@@ -29,7 +29,7 @@ jobs:
             project: "First-Test-Scan" 
             team: CxServer
             checkmarx_url: https://checkmarx.riai-le.accenture.com/ 
-            checkmarx_username: ${{ secrets.CHECKMARX_USER }} # To be stored in GitHub Secrets.
+            checkmarx_username: ${{ secrets.CHECKMARX_USER }} 
             checkmarx_password: ${{ secrets.CHECKMARX_PASSWORD }} 
             checkmarx_client_secret: 014DF517-39D1-4453-B7B3-9930C563627C
             github_token: ${{ secrets.GITHUB_TOKEN }}
