@@ -1,10 +1,10 @@
 name: Checkmarx Security Scan
 
 on:
-  pull_request:
+  #pull_request:
   push:
     branches:
-      - feat/RIAI-1945-BlackDuckHub-OSS
+      - feat/RIAI-1525-Checkmarx-SAST
 
 permissions:
   contents: read
