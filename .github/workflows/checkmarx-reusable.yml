@@ -23,6 +23,24 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Clone repos
+        run: |
+            mkdir repos
+
+            git clone https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/Accenture-NEU/312826_architecture_blueprints repos/312826_architecture_blueprints
+            git clone https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/Accenture-NEU/312826_Reinvention.AI repos/312826_Reinvention.AI
+
+        
+      - name: Create zip package
+        run: |
+            zip -r source.zip repos \
+            -x "*.git*"                   
+      
+      - name: Verify zip
+        run: |
+             ls -lh source.zip 
+
+
       - name: Checkmarx CxFlow Action
         uses: checkmarx-ts/checkmarx-cxflow-github-action@v1.4 #Github Action version
         with:
@@ -37,7 +55,7 @@ jobs:
             break_build: false
             scanners: sast
             bug_tracker: Sarif
-            params: --namespace=${{ github.repository_owner }} --checkmarx.settings-override=true --repo-name=${{ github.event.repository.name }} --branch=${{ github.ref_name }} --cx-flow.filterSeverity --cx-flow.filterCategory  --checkmarx.disable-clubbing=true
+            params: --file=source.zip --namespace=${{ github.repository_owner }} --checkmarx.settings-override=true --repo-name=${{ github.event.repository.name }} --branch=${{ github.ref_name }} --cx-flow.filterSeverity --cx-flow.filterCategory  --checkmarx.disable-clubbing=true
 
       - name: Upload SARIF file
         uses: github/codeql-action/upload-sarif@v4
