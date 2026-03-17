@@ -14,7 +14,7 @@ env:
   REPO_NAME: '$(basename -s .git $(git config --get remote.origin.url))'
   BD_COMMON_ARGS: >-
     --blackduck.url=${{ vars.BLACKDUCK_URL }}
-    --blackduck.api.token=${{ secrets.BLACKDUCK_TOKEN }}
+    --blackduck.api.token=${{ secrets.BLACKDUCK_API_TOKEN }}
     --blackduck.trust.cert=true
     --detect.project.name="$PROJECT_NAME"
     --detect.project.version.name="$PROJECT_VERSION"
