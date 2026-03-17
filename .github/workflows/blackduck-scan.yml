@@ -1,43 +1,155 @@
-name: OSS_Scan
+name: OSS Scan V2
 
 on:
-  workflow_dispatch:
-  workflow_call:
+  workflow_dispatch: # Manual trigger
 
 permissions:
   contents: read
 
-jobs:
-  blackduck-scan:
-    runs-on: ubuntu-latest
+env:
+  PROJECT_NAME: '312826_Reinvention.AI'
+  PROJECT_VERSION: 'Ongoing_Build'
+  BLACKDUCK_URL: ${{ vars.BLACKDUCK_URL }}
+  BLACKDUCK_TOKEN: ${{ secrets.BLACKDUCK_API_TOKEN }}
+  REPO_NAME: '$(basename -s .git $(git config --get remote.origin.url))'
+  BD_COMMON_ARGS: >-
+    --blackduck.url=${{ vars.BLACKDUCK_URL }}
+    --blackduck.api.token=${{ secrets.BLACKDUCK_TOKEN }}
+    --blackduck.trust.cert=true
+    --detect.project.name="$PROJECT_NAME"
+    --detect.project.version.name="$PROJECT_VERSION"
+    --detect.tools=DETECTOR
+    --detect.detector.search.continue=true
+    
 
+jobs:
+ BlackDuckScan_Python:
+    name: Python PIP Dependencies Scan
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
+      - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Print Working Directory
-        run: pwd
-
-      - name: Setup Python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.14'
+          python-version: 3.12
 
-      - name: Install Python dependencies
+      - name: Download Detect Script
         run: |
-          pip install -r .github/workflows/requirements.txt
+          curl -L -O https://detect.blackduck.com/detect11.sh
+          chmod +x detect11.sh
 
-      - name: Run Black Duck Detect
+      - name: Identify, Install & Scan Python PIP Dependencies
+        shell: bash
         run: |
-          curl -s -L https://detect.blackduck.com/detect11.sh | bash -s -- \
-            --blackduck.url=${{ secrets.BLACKDUCK_URL }} \
-            --blackduck.api.token=${{ secrets.BLACKDUCK_API_TOKEN }} \
-            --detect.project.name="312826_Reinvention.AI" \
-            --detect.project.version.name="Ongoing_Build" \
-            --blackduck.trust.cert=true \
+          ROOT_DIR=$(pwd)
+
+          # Find all instances of Pipfile and requirements.txt
+          find . -type f \( -name "requirements.txt" -o -name "Pipfile" \) \
+          -not -path "*/venv/*" > all_files.txt
+
+          while read -r file_path; do
+            dir=$(dirname "$file_path")
+            filename=$(basename "$file_path")
+
+            echo "--- Processing $filename in $dir ---"
+
+            (
+              cd "$dir"
+              # Setup a temporary virtual environment
+              rm -rf venv_scan
+              python -m venv venv_scan && source venv_scan/bin/activate
+              pip install --upgrade pip
+
+              if [[ "$filename" == "Pipfile" ]]; then
+                  pip install pipenv
+                  if [ -f "Pipfile.lock" ]; then
+                      echo "Found Pipfile.lock, installing with --deploy..."
+                      pipenv install --deploy --dev
+                  else
+                      echo "No Pipfile.lock found, installing and generating..."
+                      pipenv install --dev
+                  fi
+              else
+                  # Install requirements.txt
+                  echo "Installing from $filename..."
+                  pip install -r "$filename" --no-cache-dir --no-clean --no-deps
+              fi
+
+              # Create a label for Black Duck based on directory path
+              clean_dir=$(echo "$dir" | tr '/' '-' | sed 's/^\.-//')
+              dir_label=${clean_dir:-root}
+
+              # Run Black Duck Detect using "python" as the static prefix
+              $ROOT_DIR/detect11.sh $BD_COMMON_ARGS \
+                --detect.source.path="." \
+                --detect.code.location.name="pip-$REPO_NAME-$dir_label-$filename" \
+                --detect.detector.search.depth=0 \
+                --detect.force.success=true \
+                --detect.accuracy.required=NONE
+
+              deactivate
+              rm -rf venv_scan
+            )
+          done < all_files.txt
+
+      - name: Upload Detect Script
+        uses: actions/upload-artifact@v4
+        with:
+          name: detect-script
+          path: detect11.sh
+
+ BlackDuckScan_Other_Detectors:
+    name: Other Dependencies Scan
+    needs: BlackDuckScan_Python
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Download Detect Script Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: detect-script
+
+      - name: Check for Locks and Scan
+        shell: bash
+        run: |
+          chmod +x detect11.sh
+
+          echo "--- Treat Special Cases ---"
+
+          # Handle uv/pyproject.toml requirements for Black Duck visibility
+          find . -name "uv.lock" -type f | while read -r uv_lock; do
+              dir=$(dirname "$uv_lock")
+              pip install uv
+              if [ -f "$dir/pyproject.toml" ]; then
+                  if ! grep -q "\[tool.uv\]" "$dir/pyproject.toml"; then
+                      echo "Adding [tool.uv] managed = true to $dir/pyproject.toml for Black Duck visibility"
+                      echo -e "\n[tool.uv]\nmanaged = true" >> "$dir/pyproject.toml"
+                  fi
+              fi
+          done
+
+          # Handle Javascript Lockfiles (NPM, Yarn, PNPM)
+          find . -name "package.json" -type f | while read -r pkg_json; do
+              dir=$(dirname "$pkg_json")
+              if [[ -f "$dir/package-lock.json" ]]; then
+                  echo "Found package-lock.json in $dir. Skipping generation."
+              elif [[ -f "$dir/yarn.lock" ]]; then
+                  echo "Found yarn.lock in $dir. Skipping generation."
+              elif [[ -f "$dir/pnpm-lock.yaml" ]]; then
+                  echo "Found pnpm-lock.yaml in $dir. Skipping generation."
+              else
+                  echo "No lockfile found in $dir. Generating package-lock.json..."
+                  (cd "$dir" && npm install --package-lock-only --ignore-scripts --force || echo "Warning: Failed to generate lock for $dir")
+              fi
+          done
+
+          echo "--- Starting Black Duck Scan ---"
+          ./detect11.sh $BD_COMMON_ARGS \
+            --detect.excluded.detector.types=PIP,GIT \
             --detect.detector.search.depth=100 \
-            --detect.tools=DETECTOR \
-            --detect.accuracy.required=NONE \
-            --detect.force.success=true \
-            --detect.detector.search.continue=true \
-            --detect.code.location.name=${{ secrets.BLACKDUCK_CODE_LOCATION }}    
+            --detect.code.location.name="global-$REPO_NAME"
