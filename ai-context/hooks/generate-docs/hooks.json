@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "PostToolUse": [
+      {
+        "type": "command",
+        "linux": ".github/hooks/generate-docs/generate-docs.sh",
+        "osx": ".github/hooks/generate-docs/generate-docs.sh",
+        "windows": "powershell -File .github/hooks/generate-docs/generate-docs.ps1",
+        "timeoutSec": 60
+      }
+    ]
+  }
+}

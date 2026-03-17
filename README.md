@@ -10,6 +10,7 @@ This repository provides:
 - **📐 Naming Conventions**: Consistent naming standards across all projects
 - **🔧 Ready-to-Deploy Configurations**: Complete setup including Docker, Kubernetes, CI/CD, and more
 - **📚 Comprehensive Documentation**: Each template includes detailed README files and usage guides
+- **🤖 Reusable AI Context**: Shared GitHub Copilot guidance that teams can adapt across repositories
 - **🤝 Collaborative Framework**: Community-driven templates that evolve with engineering needs
 
 ## 🚀 Available Templates
@@ -30,9 +31,11 @@ Production-ready Python FastAPI template with enterprise-grade features:
 
 ## 📂 Repository Structure
 
-```
+```text
 312826_architecture_blueprints/
 ├── README.md                    # This file
+├── ai-context/                  # Shared GitHub Copilot source templates
+├── docs/                        # Cross-template documentation and guides
 ├── python-fastapi/              # FastAPI application template
 │   ├── README.md                # Template-specific documentation
 │   ├── app/                     # Application source code
@@ -45,9 +48,11 @@ Production-ready Python FastAPI template with enterprise-grade features:
 ## 🎯 How to Use These Templates
 
 ### 1. **Choose Your Template**
+
 Browse the available templates and select the one that best fits your project needs.
 
 ### 2. **Copy the Template**
+
 ```bash
 # Clone the repository
 git clone <repository-url>
@@ -62,16 +67,27 @@ git init
 ```
 
 ### 3. **Customize for Your Needs**
+
 - Update the README with your project-specific information
 - Modify configuration files (replace placeholder values)
 - Adjust dependencies based on your requirements
 - Follow the template's documentation for specific customization steps
 
 ### 4. **Deploy**
+
 Each template includes deployment instructions for:
+
 - Local development (Docker Compose)
 - Kubernetes environments
 - CI/CD integration
+
+## 🤖 Shared AI Context
+
+The repository also includes a reusable `ai-context/` baseline for GitHub Copilot.
+
+- Use [docs/context-driven-development-guide.md](./docs/context-driven-development-guide.md) for the primary guide to Context-Driven Development with GitHub Copilot and the role of `ai-context/` as the team's central hub.
+- Use [docs/working-with-ai-context.md](./docs/working-with-ai-context.md) for the operational guide to consuming, versioning, and contributing shared AI context assets.
+- Treat files under `ai-context/` as reusable source material, not as automatically active Copilot configuration.
 
 ## 🤝 Contributing
 
@@ -83,6 +99,7 @@ Each template includes deployment instructions for:
 
 1. **Create a new folder** with a descriptive name (e.g., `nodejs-express`, `react-spa`, `go-grpc`)
 2. **Include essential components**:
+
    - Complete application code structure
    - `README.md` with comprehensive documentation
    - Docker and Docker Compose configurations
@@ -92,7 +109,8 @@ Each template includes deployment instructions for:
    - Configuration examples
 
 3. **Follow the standard structure**:
-   ```
+
+   ```text
    your-template/
    ├── README.md              # Detailed documentation
    ├── Dockerfile             # Container definition
