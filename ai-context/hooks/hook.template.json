@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "type": "command",
+        "windows": "powershell -File scripts\\replace-me.ps1",
+        "linux": "./scripts/replace-me.sh",
+        "osx": "./scripts/replace-me.sh",
+        "timeoutSec": 30
+      }
+    ]
+  }
+}
