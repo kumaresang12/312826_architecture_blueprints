@@ -1,0 +1,84 @@
+# =============================================================================
+# GitHub Actions Workflow: Sync Docs
+# =============================================================================
+# This workflow syncs documentation to the target storage backend using the
+# reusable sync-docs-to-s3 workflow from the ci-cd repo.
+#
+# Triggers:
+#   - Push to feat/RIAI-2473-docs-s3-sync or dev branches
+#   - Manual workflow_dispatch
+#
+# Prerequisites:
+# 1. GitHub Environment 'test' must be configured with AWS credentials and
+#    required reviewers for the manual approval gate
+# 2. The sync-docs-to-s3.yml workflow must exist in the ci-cd repo
+# =============================================================================
+
+name: Sync Docs
+
+on:
+  push:
+    branches:
+      - feat/RIAI-2473-docs-s3-sync
+      - dev
+
+  workflow_dispatch:
+    inputs:
+      sync_mode:
+        description: "Sync mode: 'folder' syncs docs_path directory, 'all_markdown' collects all *.md files"
+        type: choice
+        options:
+          - all_markdown
+          - folder
+        default: 'all_markdown'
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'test'
+      docs_path:
+        description: 'Path to docs directory (only used when sync_mode is folder)'
+        required: false
+        type: string
+        default: 'docs'
+      s3_bucket:
+        description: 'Target S3 bucket name'
+        required: false
+        type: string
+        default: 'riai-documentation-site'
+      aws_region:
+        description: 'AWS region override (defaults to environment variable AWS_REGION)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  # ============================================
+  # JOB 1: MANUAL APPROVAL GATE
+  # ============================================
+  approve:
+    name: Approve Sync
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'test' }}
+    steps:
+      - name: Approval confirmed
+        run: echo "Manual approval granted. Proceeding with docs sync."
+
+  # ============================================
+  # JOB 2: SYNC DOCS
+  # ============================================
+  sync:
+    needs: [approve]
+    uses: Accenture-NEU/312826_ci-cd/.github/workflows/sync-docs-to-s3.yml@feat/RIAI-2473-MKDocs-S3-Sync
+    with:
+      sync_mode: ${{ inputs.sync_mode || 'all_markdown' }}
+      environment: ${{ inputs.environment || 'test' }}
+      docs_path: ${{ inputs.docs_path || 'docs' }}
+      s3_bucket: ${{ inputs.s3_bucket || 'riai-documentation-site' }}
+      aws_region: ${{ inputs.aws_region || '' }}
+      caller-ref: ${{ github.ref }}
+      caller-ref-name: ${{ github.ref_name }}
+    secrets: inherit
