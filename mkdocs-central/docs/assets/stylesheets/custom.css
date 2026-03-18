@@ -1,0 +1,313 @@
+/* Custom purple theme based on brand palette */
+
+:root {
+  /* Purple palette */
+  --purple-darkest: #460073;
+  --purple-dark: #7500C0;
+  --purple-core: #A100FF;
+  --purple-light: #C2A3FF;
+  --purple-lightest: #E6DCFF;
+}
+
+/* Light mode */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #7500C0;
+  --md-primary-fg-color--light: #A100FF;
+  --md-primary-fg-color--dark: #460073;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: #E6DCFF;
+
+  --md-accent-fg-color: #A100FF;
+  --md-accent-fg-color--transparent: rgba(161, 0, 255, 0.1);
+  --md-accent-bg-color: #ffffff;
+
+  /* Links */
+  --md-typeset-a-color: #7500C0;
+
+  /* Code blocks */
+  --md-code-bg-color: #f8f5ff;
+  --md-code-hl-color: rgba(161, 0, 255, 0.1);
+
+  /* Navigation */
+  --md-default-fg-color--lightest: #E6DCFF;
+}
+
+/* Dark mode */
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #A100FF;
+  --md-primary-fg-color--light: #C2A3FF;
+  --md-primary-fg-color--dark: #7500C0;
+  --md-primary-bg-color: #1a1a2e;
+  --md-primary-bg-color--light: #2d2d44;
+
+  --md-accent-fg-color: #C2A3FF;
+  --md-accent-fg-color--transparent: rgba(194, 163, 255, 0.1);
+  --md-accent-bg-color: #1a1a2e;
+
+  /* Links */
+  --md-typeset-a-color: #C2A3FF;
+
+  /* Code blocks */
+  --md-code-bg-color: #2d2d44;
+  --md-code-hl-color: rgba(161, 0, 255, 0.2);
+
+  /* Background */
+  --md-default-bg-color: #1a1a2e;
+  --md-default-bg-color--light: #2d2d44;
+  --md-default-bg-color--lighter: #3d3d5c;
+  --md-default-bg-color--lightest: #4d4d6d;
+
+  /* Text colors - fix dark mode readability */
+  --md-default-fg-color: #e8e8e8;
+  --md-default-fg-color--light: #c8c8c8;
+  --md-default-fg-color--lighter: #a0a0a0;
+  --md-default-fg-color--lightest: #707070;
+
+  /* Code text */
+  --md-code-fg-color: #e0e0e0;
+
+  /* Table text */
+  --md-typeset-table-color: #e8e8e8;
+}
+
+/* Header styling */
+.md-header {
+  background-color: var(--purple-dark);
+}
+
+[data-md-color-scheme="slate"] .md-header {
+  background-color: var(--purple-darkest);
+}
+
+/* Tabs */
+.md-tabs {
+  background-color: var(--purple-darkest);
+}
+
+[data-md-color-scheme="slate"] .md-tabs {
+  background-color: #2a0045;
+}
+
+/* Search bar focus */
+.md-search__input:focus {
+  border-color: var(--purple-core);
+}
+
+/* Buttons and interactive elements */
+.md-button--primary {
+  background-color: var(--purple-core);
+  border-color: var(--purple-core);
+}
+
+.md-button--primary:hover {
+  background-color: var(--purple-dark);
+  border-color: var(--purple-dark);
+}
+
+/* Admonitions with purple accent */
+.md-typeset .admonition.note,
+.md-typeset details.note {
+  border-color: var(--purple-core);
+}
+
+.md-typeset .note > .admonition-title,
+.md-typeset .note > summary {
+  background-color: rgba(161, 0, 255, 0.1);
+}
+
+.md-typeset .note > .admonition-title::before,
+.md-typeset .note > summary::before {
+  background-color: var(--purple-core);
+}
+
+/* Navigation active state */
+.md-nav__link--active {
+  color: var(--purple-core) !important;
+}
+
+/* Table of contents active */
+.md-nav__link:focus,
+.md-nav__link:hover {
+  color: var(--purple-core);
+}
+
+/* Footer */
+.md-footer {
+  background-color: var(--purple-darkest);
+}
+
+/* Scrollbar (webkit) */
+::-webkit-scrollbar-thumb {
+  background-color: var(--purple-light);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--purple-core);
+}
+
+/* Selection highlight */
+::selection {
+  background-color: rgba(161, 0, 255, 0.3);
+}
+
+/* Tag pills */
+.md-tag {
+  background-color: var(--purple-lightest);
+  color: var(--purple-darkest);
+}
+
+[data-md-color-scheme="slate"] .md-tag {
+  background-color: var(--purple-dark);
+  color: var(--purple-lightest);
+}
+
+/* Dark mode text fixes */
+[data-md-color-scheme="slate"] {
+  color: #e8e8e8;
+}
+
+[data-md-color-scheme="slate"] .md-typeset {
+  color: #e8e8e8;
+}
+
+[data-md-color-scheme="slate"] .md-typeset h1,
+[data-md-color-scheme="slate"] .md-typeset h2,
+[data-md-color-scheme="slate"] .md-typeset h3,
+[data-md-color-scheme="slate"] .md-typeset h4,
+[data-md-color-scheme="slate"] .md-typeset h5,
+[data-md-color-scheme="slate"] .md-typeset h6 {
+  color: #ffffff;
+}
+
+[data-md-color-scheme="slate"] .md-typeset p,
+[data-md-color-scheme="slate"] .md-typeset li,
+[data-md-color-scheme="slate"] .md-typeset td,
+[data-md-color-scheme="slate"] .md-typeset th {
+  color: #e8e8e8;
+}
+
+[data-md-color-scheme="slate"] .md-typeset code {
+  color: #e0e0e0;
+}
+
+[data-md-color-scheme="slate"] .md-typeset pre code {
+  color: #e0e0e0;
+}
+
+/* Navigation sidebar */
+[data-md-color-scheme="slate"] .md-nav__link {
+  color: #c8c8c8;
+}
+
+[data-md-color-scheme="slate"] .md-nav__link:hover,
+[data-md-color-scheme="slate"] .md-nav__link:focus {
+  color: #C2A3FF;
+}
+
+[data-md-color-scheme="slate"] .md-nav__item--active > .md-nav__link {
+  color: #C2A3FF;
+}
+
+/* Table of contents */
+[data-md-color-scheme="slate"] .md-sidebar__scrollwrap {
+  color: #c8c8c8;
+}
+
+/* Search */
+[data-md-color-scheme="slate"] .md-search__input {
+  color: #e8e8e8;
+}
+
+[data-md-color-scheme="slate"] .md-search__input::placeholder {
+  color: #a0a0a0;
+}
+
+/* Admonitions */
+[data-md-color-scheme="slate"] .md-typeset .admonition,
+[data-md-color-scheme="slate"] .md-typeset details {
+  color: #e8e8e8;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .admonition-title,
+[data-md-color-scheme="slate"] .md-typeset summary {
+  color: #ffffff;
+}
+
+/* Tabs */
+[data-md-color-scheme="slate"] .md-typeset .tabbed-labels > label {
+  color: #c8c8c8;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .tabbed-labels > label:hover {
+  color: #C2A3FF;
+}
+
+/* Footer */
+[data-md-color-scheme="slate"] .md-footer {
+  color: #c8c8c8;
+}
+
+[data-md-color-scheme="slate"] .md-footer-meta {
+  color: #a0a0a0;
+}
+
+/* Blockquotes */
+[data-md-color-scheme="slate"] .md-typeset blockquote {
+  color: #c8c8c8;
+}
+
+/* Strong/bold text */
+[data-md-color-scheme="slate"] .md-typeset strong {
+  color: #ffffff;
+}
+
+/* Table headers */
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) th {
+  color: #ffffff;
+  background-color: #3d3d5c;
+}
+
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) td {
+  color: #e8e8e8;
+}
+
+/* Mermaid diagrams */
+[data-md-color-scheme="slate"] .mermaid text {
+  fill: #e8e8e8 !important;
+}
+
+/* Header text fix */
+[data-md-color-scheme="slate"] .md-header {
+  color: #ffffff;
+}
+
+[data-md-color-scheme="slate"] .md-header__title {
+  color: #ffffff;
+}
+
+[data-md-color-scheme="slate"] .md-header__topic {
+  color: #ffffff;
+}
+
+[data-md-color-scheme="slate"] .md-header-nav__button {
+  color: #ffffff;
+}
+
+[data-md-color-scheme="slate"] .md-header__button {
+  color: #ffffff;
+}
+
+/* Tabs in header */
+[data-md-color-scheme="slate"] .md-tabs__link {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+[data-md-color-scheme="slate"] .md-tabs__link:hover,
+[data-md-color-scheme="slate"] .md-tabs__link--active {
+  color: #ffffff;
+}
+
+/* Search icon and other header icons */
+[data-md-color-scheme="slate"] .md-header .md-icon {
+  color: #ffffff;
+}
