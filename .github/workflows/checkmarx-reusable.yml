@@ -26,7 +26,7 @@ jobs:
       - name: Checkout Repositories
         uses: actions/checkout@v4
         with:
-          repository: Accenture-NEU/312826_Reinvention.AI
+          repository: Accenture-NEU/312826_Infrastructure
           token: ${{ secrets.GITHUB_TOKEN }}
 
       # - name: Clone repos
