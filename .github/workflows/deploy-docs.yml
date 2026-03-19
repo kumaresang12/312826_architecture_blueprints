@@ -1,0 +1,221 @@
+# =============================================================================
+# GitHub Actions Workflow: Docs Build and Deploy
+# =============================================================================
+# Builds the MkDocs static site inside a Docker image (nginx), pushes to ECR,
+# and optionally deploys to EKS.
+#
+# Follows the canvas-web pattern: custom inline workflow composing shared
+# actions (aws-oidc-auth, docker-build-push-ecr, k8s-deploy) from the
+# 312826_ci-cd repo. Does NOT use py-k8s-build-deploy.yml because the docs
+# site is not a Python app — it has a unique pre-build step (S3 markdown
+# pull + SSM config injection).
+#
+# Prerequisites:
+# 1. GitHub Environment (dev01, devops11, etc.) with AWS_ACCOUNT_ID,
+#    AWS_REGION, EKS_CLUSTER_NAME
+# 2. ECR repository: reinvention-ai/docs
+# 3. SSM parameters at /${env}/riai/docs/keycloak/{client_id,realm,url}
+# 4. S3 bucket with markdown at s3://<bucket>/docs-md/
+# =============================================================================
+
+name: Docs Build and Deploy
+
+on:
+  # Uncomment when ready for automated build+deploy on push
+  # push:
+  #   branches:
+  #     - main
+  #     - dev
+  #   paths:
+  #     - 'mkdocs-central/**'
+  #     - '.github/workflows/deploy-docs.yml'
+  #     - '!**.md'
+
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment for deployment'
+        required: true
+        type: choice
+        options:
+          - devops11
+          - devops15
+          - dev01
+        default: 'dev01'
+      deploy:
+        description: 'Deploy to Kubernetes after build'
+        required: false
+        type: boolean
+        default: false
+      dry-run:
+        description: 'Dry-run deployment (preview only)'
+        required: false
+        type: boolean
+        default: false
+
+# =============================================================================
+# Required Permissions for GITHUB_TOKEN
+# =============================================================================
+permissions:
+  contents: write
+  id-token: write
+  actions: read
+
+env:
+  S3_BUCKET: riai-documentation-site
+  ECR_REPOSITORY: reinvention-ai/docs
+  K8S_NAMESPACE: riai-docs
+  K8S_DEPLOYMENT_NAME: docs
+  IMAGE_PLACEHOLDER: 'reinvention-ai/docs:latest'
+  WORKING_DIRECTORY: mkdocs-central
+
+jobs:
+  # ============================================
+  # JOB 1: BUILD
+  # ============================================
+  build:
+    name: Build - ${{ inputs.environment || 'dev01' }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'dev01' }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment || 'dev01' }}
+    outputs:
+      image: ${{ steps.docker.outputs.image }}
+
+    steps:
+      # ─────────────────────────────────────────────────────────────────
+      # CHECKOUT & AWS AUTH
+      # ─────────────────────────────────────────────────────────────────
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: Accenture-NEU/312826_ci-cd/.github/actions/aws-oidc-auth@dev
+        with:
+          aws-account-id: ${{ vars.AWS_ACCOUNT_ID }}
+          aws-region: ${{ vars.AWS_REGION }}
+          environment: ${{ env.ENVIRONMENT }}
+
+      # ─────────────────────────────────────────────────────────────────
+      # ASSEMBLE DOCS STAGING DIRECTORY
+      # ─────────────────────────────────────────────────────────────────
+      # The Dockerfile expects docs-staging/ in the build context with:
+      #   - Markdown files (from S3)
+      #   - assets/ (logo, favicon, CSS, JS)
+      #   - index.md, callback/index.md
+      # ─────────────────────────────────────────────────────────────────
+      - name: Pull markdown from S3
+        run: |
+          STAGING=${{ env.WORKING_DIRECTORY }}/docs-staging
+          mkdir -p "${STAGING}"
+          echo "Pulling docs from s3://${{ env.S3_BUCKET }}/docs-md/ ..."
+          aws s3 sync "s3://${{ env.S3_BUCKET }}/docs-md/" "${STAGING}/"
+          MD_COUNT=$(find "${STAGING}" -name '*.md' | wc -l)
+          echo "Pulled ${MD_COUNT} markdown file(s)"
+          if [ "${MD_COUNT}" -eq 0 ]; then
+            echo "::error::No markdown files found in s3://${{ env.S3_BUCKET }}/docs-md/"
+            exit 1
+          fi
+
+      - name: Copy assets, index, and callback into staging
+        run: |
+          STAGING=${{ env.WORKING_DIRECTORY }}/docs-staging
+          cp -r ${{ env.WORKING_DIRECTORY }}/docs/assets/ "${STAGING}/assets/"
+          cp ${{ env.WORKING_DIRECTORY }}/docs/index.md "${STAGING}/index.md"
+          mkdir -p "${STAGING}/callback"
+          cp ${{ env.WORKING_DIRECTORY }}/docs/callback/index.md "${STAGING}/callback/index.md"
+
+      # ─────────────────────────────────────────────────────────────────
+      # SSM PARAMETER SUBSTITUTION (Keycloak config)
+      # ─────────────────────────────────────────────────────────────────
+      - name: Fetch Keycloak config from SSM
+        id: keycloak
+        run: |
+          KC_CLIENT_ID=$(aws ssm get-parameter \
+            --name "/${{ env.ENVIRONMENT }}/riai/docs/keycloak/client_id" \
+            --query 'Parameter.Value' --output text)
+          KC_REALM=$(aws ssm get-parameter \
+            --name "/${{ env.ENVIRONMENT }}/riai/docs/keycloak/realm" \
+            --query 'Parameter.Value' --output text)
+          KC_URL=$(aws ssm get-parameter \
+            --name "/${{ env.ENVIRONMENT }}/riai/docs/keycloak/url" \
+            --query 'Parameter.Value' --output text)
+          echo "client_id=${KC_CLIENT_ID}" >> "$GITHUB_OUTPUT"
+          echo "realm=${KC_REALM}" >> "$GITHUB_OUTPUT"
+          echo "url=${KC_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate keycloak-config.js from SSM values
+        run: |
+          STAGING=${{ env.WORKING_DIRECTORY }}/docs-staging
+          mkdir -p "${STAGING}/assets/javascripts"
+          cat > "${STAGING}/assets/javascripts/keycloak-config.js" <<EOF
+          window.__KEYCLOAK_CONFIG__ = {
+            clientId: "${{ steps.keycloak.outputs.client_id }}",
+            realm: "${{ steps.keycloak.outputs.realm }}",
+            keycloakUrl: "${{ steps.keycloak.outputs.url }}",
+            basePath: "/riai/docs"
+          };
+          EOF
+
+      # ─────────────────────────────────────────────────────────────────
+      # DOCKER BUILD & PUSH TO ECR
+      # ─────────────────────────────────────────────────────────────────
+      - name: Build and push Docker image
+        id: docker
+        uses: Accenture-NEU/312826_ci-cd/.github/actions/docker-build-push-ecr@dev
+        with:
+          aws-region: ${{ vars.AWS_REGION }}
+          ecr-repository: ${{ env.ECR_REPOSITORY }}
+          dockerfile: ${{ env.WORKING_DIRECTORY }}/Dockerfile
+          docker-context: ${{ env.WORKING_DIRECTORY }}
+          image-tag: ${{ github.sha }}
+
+  # ============================================
+  # JOB 2: DEPLOY (optional)
+  # ============================================
+  deploy:
+    name: Deploy - ${{ inputs.environment || 'dev01' }}
+    needs: build
+    if: ${{ inputs.deploy }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'dev01' }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment || 'dev01' }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: Accenture-NEU/312826_ci-cd/.github/actions/aws-oidc-auth@dev
+        with:
+          aws-account-id: ${{ vars.AWS_ACCOUNT_ID }}
+          aws-region: ${{ vars.AWS_REGION }}
+          environment: ${{ env.ENVIRONMENT }}
+
+      - name: Deploy to Kubernetes
+        uses: Accenture-NEU/312826_ci-cd/.github/actions/k8s-deploy@dev
+        with:
+          aws-region: ${{ vars.AWS_REGION }}
+          eks-cluster-name: ${{ vars.EKS_CLUSTER_NAME }}
+          k8s-namespace: ${{ env.K8S_NAMESPACE }}
+          k8s-manifests-path: ${{ env.WORKING_DIRECTORY }}/k8s-manifests
+          k8s-deployment-name: ${{ env.K8S_DEPLOYMENT_NAME }}
+          image-placeholder: ${{ env.IMAGE_PLACEHOLDER }}
+          image: ${{ needs.build.outputs.image }}
+          dry-run: ${{ inputs.dry-run && 'true' || 'false' }}
+
+      # ─────────────────────────────────────────────────────────────────
+      # SUMMARY
+      # ─────────────────────────────────────────────────────────────────
+      - name: Deploy Summary
+        run: |
+          echo "## Docs Deploy Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Property | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Environment | ${{ env.ENVIRONMENT }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Image | \`${{ needs.build.outputs.image }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Dry Run | ${{ inputs.dry-run }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Namespace | \`${{ env.K8S_NAMESPACE }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| URL | https://${{ env.ENVIRONMENT }}.riai.example.com/riai/docs/ |" >> $GITHUB_STEP_SUMMARY

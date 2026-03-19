@@ -1,0 +1,68 @@
+# =============================================================================
+# Ingress for Docs static site via nginx-ingress -> docs nginx pod
+#
+# Traffic flow:
+#   Route 53 -> ALB -> nginx-ingress controller -> docs pod (riai-docs ns)
+#
+# The nginx-ingress controller handles path rewriting, stripping /riai/docs/
+# before forwarding to the docs pod.
+# =============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: docs-ingress
+  namespace: riai-docs
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    # Rewrite /riai/docs/(.*) to /$1
+    nginx.ingress.kubernetes.io/rewrite-target: /$1
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    # Proxy settings
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+  labels:
+    app.kubernetes.io/name: docs
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/managed-by: kubectl
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /riai/docs/(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: docs
+                port:
+                  number: 80
+---
+# =============================================================================
+# Redirect /riai/docs -> /riai/docs/
+# Without trailing slash, the rewrite-target doesn't work correctly.
+# =============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: docs-redirect
+  namespace: riai-docs
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/permanent-redirect: https://$host/riai/docs/
+  labels:
+    app.kubernetes.io/name: docs
+    app.kubernetes.io/component: redirect
+    app.kubernetes.io/managed-by: kubectl
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /riai/docs
+            pathType: Exact
+            backend:
+              service:
+                name: docs
+                port:
+                  number: 80

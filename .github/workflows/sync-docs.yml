@@ -9,7 +9,7 @@
 #   - Manual workflow_dispatch
 #
 # Prerequisites:
-# 1. GitHub Environment 'test' must be configured with AWS credentials and
+# 1. GitHub Environment 'dev01' must be configured with AWS credentials and
 #    required reviewers for the manual approval gate
 # 2. The sync-docs-to-s3.yml workflow must exist in the ci-cd repo
 # =============================================================================
@@ -62,7 +62,7 @@ jobs:
   approve:
     name: Approve Sync
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment || 'test' }}
+    environment: ${{ inputs.environment || 'dev01' }}
     steps:
       - name: Approval confirmed
         run: echo "Manual approval granted. Proceeding with docs sync."
@@ -75,7 +75,7 @@ jobs:
     uses: Accenture-NEU/312826_ci-cd/.github/workflows/sync-docs-to-s3.yml@feat/RIAI-2473-MKDocs-S3-Sync
     with:
       sync_mode: ${{ inputs.sync_mode || 'all_markdown' }}
-      environment: ${{ inputs.environment || 'test' }}
+      environment: ${{ inputs.environment || 'dev01' }}
       docs_path: ${{ inputs.docs_path || 'docs' }}
       s3_bucket: ${{ inputs.s3_bucket || 'riai-documentation-site' }}
       aws_region: ${{ inputs.aws_region || '' }}

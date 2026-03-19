@@ -1,0 +1,23 @@
+# =============================================================================
+# ClusterIP Service for the docs nginx pod
+# =============================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: docs
+  namespace: riai-docs
+  labels:
+    app.kubernetes.io/name: docs
+    app.kubernetes.io/component: web
+    app.kubernetes.io/part-of: riai
+    app.kubernetes.io/managed-by: kubectl
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: docs
+    app.kubernetes.io/component: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

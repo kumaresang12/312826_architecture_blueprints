@@ -1,0 +1,5 @@
+# Built site output
+site/
+
+# Staging directory (populated at build time from S3)
+docs-staging/

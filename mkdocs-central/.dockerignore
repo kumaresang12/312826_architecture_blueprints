@@ -1,0 +1,8 @@
+.git
+eso/
+k8s-manifests/
+site/
+.gitignore
+.dockerignore
+AUTH-FLOW.md
+README.md
