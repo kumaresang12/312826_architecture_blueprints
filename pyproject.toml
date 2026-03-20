@@ -1,0 +1,169 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# Reinvention.AI Workspace - Python Monorepo Configuration
+# ═══════════════════════════════════════════════════════════════════════════
+# 
+# This workspace uses UV for Python package management
+# https://docs.astral.sh/uv/
+
+[project]
+name = "reinvention-ai-workspace"
+version = "0.1.0"
+description = "Reinvention.AI Enterprise Monorepo - Python Workspace"
+readme = "README.md"
+license = { text = "UNLICENSED" }
+requires-python = ">=3.11"
+authors = [
+    { name = "Reinvention.AI Team", email = "team@reinvention.ai" }
+]
+keywords = ["ai", "enterprise", "integration", "memory", "tools", "connectors"]
+
+# Root workspace dependencies (shared dev tools)
+dependencies = [
+    "confluent-kafka>=2.13.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=6.0.0",
+    "ruff>=0.8.0",
+    "mypy>=1.14.0",
+    "pre-commit>=4.0.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# ═══════════════════════════════════════════════════════════════════════════
+# IMPORTANT: Root workspace is not buildable - skip wheel/sdist creation
+# The root package is just a workspace coordinator, not a distributable package
+# ═══════════════════════════════════════════════════════════════════════════
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/reinvention_ai_workspace"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/reinvention_ai_workspace"]
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Dev Dependencies (using dependency-groups - the modern approach)
+# ═══════════════════════════════════════════════════════════════════════════
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=6.0.0",
+    "ruff>=0.8.0",
+    "mypy>=1.14.0",
+]
+
+# ═══════════════════════════════════════════════════════════════════════════
+# UV Workspace Configuration
+# ═══════════════════════════════════════════════════════════════════════════
+
+[tool.uv]
+# UV configuration (dev-dependencies moved to [dependency-groups])
+
+[tool.uv.workspace]
+members = [
+    # Canvas Backend
+    "packages/canvas/backend",
+    
+    # Other Python packages
+    "packages/integration-hub",
+    "packages/enterprise-memory",
+    "packages/tools",
+    "packages/connectors",
+    "packages/control-tower",
+]
+
+[tool.uv.sources]
+reinvention-ai-canvas-backend = { workspace = true }
+reinvention-ai-integration-hub = { workspace = true }
+reinvention-ai-enterprise-memory = { workspace = true }
+reinvention-ai-tools = { workspace = true }
+reinvention-ai-connectors = { workspace = true }
+reinvention-ai-control-tower = { workspace = true }
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Pytest Configuration
+# ═══════════════════════════════════════════════════════════════════════════
+
+[tool.pytest.ini_options]
+testpaths = ["packages"]
+python_files = ["test_*.py", "*_test.py"]
+python_functions = ["test_*"]
+python_classes = ["Test*"]
+addopts = [
+    "-v",
+    "--tb=short",
+    "--strict-markers",
+    "-ra",
+]
+asyncio_mode = "auto"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "integration: marks tests as integration tests",
+    "unit: marks tests as unit tests",
+]
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Coverage Configuration
+# ═══════════════════════════════════════════════════════════════════════════
+
+[tool.coverage.run]
+source = ["packages"]
+branch = true
+omit = [
+    "*/tests/*",
+    "*/test_*.py",
+    "*/__pycache__/*",
+    "*/.venv/*",
+    "*/conftest.py",
+    "*/__main__.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "if __name__ == \"__main__\":",
+]
+show_missing = true
+precision = 2
+
+# ═══════════════════════════════════════════════════════════════════════════
+# MyPy Configuration
+# ═══════════════════════════════════════════════════════════════════════════
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+follow_imports = "silent"
+ignore_missing_imports = true
+show_error_codes = true
+show_column_numbers = true
+pretty = true
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
