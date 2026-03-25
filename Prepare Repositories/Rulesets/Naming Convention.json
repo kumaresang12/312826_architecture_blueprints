@@ -1,0 +1,31 @@
+{
+  "id": 13048818,
+  "name": "Naming Convention",
+  "target": "branch",
+  "source_type": "Repository",
+  "source": "Accenture-NEU/312826_Marketplace",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": [
+        "~ALL"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "branch_name_pattern",
+      "parameters": {
+        "operator": "regex",
+        "pattern": "^(feat|fix|hotfix)\\/RIAI-\\d+-[A-Za-z0-9-]+$",
+        "negate": false,
+        "name": ""
+      }
+    }
+  ],
+  "bypass_actors": []
+}

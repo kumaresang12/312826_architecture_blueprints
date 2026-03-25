@@ -1,0 +1,27 @@
+{
+  "id": 13048801,
+  "name": "Branch Deletions",
+  "target": "branch",
+  "source_type": "Repository",
+  "source": "Accenture-NEU/312826_Marketplace",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": [
+        "refs/heads/dev",
+        "refs/heads/main",
+        "refs/heads/release"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    }
+  ],
+  "bypass_actors": []
+}

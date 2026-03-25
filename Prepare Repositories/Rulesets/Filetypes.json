@@ -1,0 +1,28 @@
+{
+  "id": 13042921,
+  "name": "Filetypes",
+  "target": "push",
+  "source_type": "Repository",
+  "source": "Accenture-NEU/312826_Marketplace",
+  "enforcement": "active",
+  "conditions": null,
+  "rules": [
+    {
+      "type": "file_extension_restriction",
+      "parameters": {
+        "restricted_file_extensions": [
+          "*.zip",
+          "*.exe",
+          "*.bin"
+        ]
+      }
+    },
+    {
+      "type": "max_file_size",
+      "parameters": {
+        "max_file_size": 10
+      }
+    }
+  ],
+  "bypass_actors": []
+}
