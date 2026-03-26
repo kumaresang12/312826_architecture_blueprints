@@ -80,5 +80,4 @@ jobs:
       s3_bucket: ${{ inputs.s3_bucket || 'riai-documentation-site' }}
       aws_region: ${{ inputs.aws_region || '' }}
       caller-ref: ${{ github.ref }}
-      caller-ref-name: ${{ github.ref_name }}
     secrets: inherit
