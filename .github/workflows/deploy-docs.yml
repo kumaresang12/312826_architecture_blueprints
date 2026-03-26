@@ -43,6 +43,7 @@ on:
         type: choice
         options:
           - dev01
+          - devops17
         default: 'dev01'
       deploy:
         description: 'Deploy to Kubernetes after build'
