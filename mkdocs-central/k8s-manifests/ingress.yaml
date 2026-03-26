@@ -6,6 +6,12 @@
 #
 # The nginx-ingress controller handles path rewriting, stripping /riai/docs/
 # before forwarding to the docs pod.
+#
+# TLS & Ciphers:
+#   TLS termination happens at the ALB / ingress controller, not in this pod.
+#   The ALB security policy must enforce PFS-only ciphers (e.g.
+#   ELBSecurityPolicy-TLS13-1-2-2021-06 or stricter).
+#   Private keys are managed by ACM / cert-manager — never stored in this repo.
 # =============================================================================
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -17,11 +23,14 @@ metadata:
     app.kubernetes.io/component: frontend
     app.kubernetes.io/managed-by: kubectl
   annotations:
+    # --- TLS / HTTPS ---
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # --- Proxy tuning ---
     nginx.ingress.kubernetes.io/proxy-body-size: "10m"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
-    # Rewrite to strip /riai/docs prefix
+    # --- Rewrite to strip /riai/docs prefix ---
     nginx.ingress.kubernetes.io/rewrite-target: /$2
     nginx.ingress.kubernetes.io/use-regex: "true"
 spec:

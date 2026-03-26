@@ -50,6 +50,11 @@ on:
         required: false
         type: boolean
         default: false
+      s3_bucket:
+        description: 'S3 bucket for markdown source'
+        required: false
+        type: string
+        default: 'riai-documentation-site'
       dry-run:
         description: 'Dry-run deployment (preview only)'
         required: false
@@ -65,7 +70,7 @@ permissions:
   actions: read
 
 env:
-  S3_BUCKET: riai-documentation-site
+  S3_BUCKET: ${{ inputs.s3_bucket || 'riai-documentation-site' }}
   ECR_REPOSITORY: reinvention-ai/docs
   K8S_NAMESPACE: riai-docs
   K8S_DEPLOYMENT_NAME: docs
