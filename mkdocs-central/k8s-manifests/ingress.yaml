@@ -44,4 +44,4 @@ spec:
               service:
                 name: docs
                 port:
-                  name: auth
+                  name: http
