@@ -88,7 +88,7 @@ jobs:
     env:
       ENVIRONMENT: ${{ inputs.environment || 'dev01' }}
     outputs:
-      image: ${{ steps.docker.outputs.image }}
+      image: ${{ steps.docker.outputs.image-uri }}
 
     steps:
       # ─────────────────────────────────────────────────────────────────
@@ -175,7 +175,7 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
           ecr-repository: ${{ env.ECR_REPOSITORY }}
           dockerfile: ${{ env.WORKING_DIRECTORY }}/Dockerfile
-          docker-context: ${{ env.WORKING_DIRECTORY }}
+          context: ${{ env.WORKING_DIRECTORY }}
           image-tag: ${{ github.sha }}
 
   # ============================================
