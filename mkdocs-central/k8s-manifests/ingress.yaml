@@ -39,7 +39,7 @@ spec:
     - http:
         paths:
           - path: /riai/docs(/|$)(.*)
-            pathType: Prefix
+            pathType: ImplementationSpecific
             backend:
               service:
                 name: docs
