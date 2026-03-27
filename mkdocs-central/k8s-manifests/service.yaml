@@ -18,7 +18,7 @@ spec:
     app.kubernetes.io/name: docs
     app.kubernetes.io/component: frontend
   ports:
-    - name: http
-      port: 80
+    - name: auth
+      port: 4180
       targetPort: auth
       protocol: TCP
