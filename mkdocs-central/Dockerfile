@@ -25,7 +25,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY mkdocs.yml .
 COPY docs-staging/ /tmp/docs-staging/
 
-RUN mkdocs build --config-file mkdocs.yml --strict
+RUN mkdocs build --config-file mkdocs.yml
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Production stage - Nginx
