@@ -112,8 +112,8 @@ jobs:
       # ─────────────────────────────────────────────────────────────────
       # The Dockerfile expects docs-staging/ in the build context with:
       #   - Markdown files (from S3)
-      #   - assets/ (logo, favicon, CSS, JS)
-      #   - index.md, callback/index.md
+      #   - assets/ (logo, favicon, CSS)
+      #   - index.md
       # ─────────────────────────────────────────────────────────────────
       - name: Pull markdown from S3
         run: |
@@ -128,45 +128,11 @@ jobs:
             exit 1
           fi
 
-      - name: Copy assets, index, and callback into staging
+      - name: Copy assets and index into staging
         run: |
           STAGING=${{ env.WORKING_DIRECTORY }}/docs-staging
           cp -r ${{ env.WORKING_DIRECTORY }}/docs/assets/ "${STAGING}/assets/"
           cp ${{ env.WORKING_DIRECTORY }}/docs/index.md "${STAGING}/index.md"
-          mkdir -p "${STAGING}/callback"
-          cp ${{ env.WORKING_DIRECTORY }}/docs/callback/index.md "${STAGING}/callback/index.md"
-
-      # ─────────────────────────────────────────────────────────────────
-      # SSM PARAMETER SUBSTITUTION (Keycloak config)
-      # ─────────────────────────────────────────────────────────────────
-      - name: Fetch Keycloak config from SSM
-        id: keycloak
-        run: |
-          KC_CLIENT_ID=$(aws ssm get-parameter \
-            --name "/${{ env.ENVIRONMENT }}/riai/docs/keycloak/client_id" \
-            --query 'Parameter.Value' --output text)
-          KC_REALM=$(aws ssm get-parameter \
-            --name "/${{ env.ENVIRONMENT }}/riai/docs/keycloak/realm" \
-            --query 'Parameter.Value' --output text)
-          KC_URL=$(aws ssm get-parameter \
-            --name "/${{ env.ENVIRONMENT }}/riai/docs/keycloak/url" \
-            --query 'Parameter.Value' --output text)
-          echo "client_id=${KC_CLIENT_ID}" >> "$GITHUB_OUTPUT"
-          echo "realm=${KC_REALM}" >> "$GITHUB_OUTPUT"
-          echo "url=${KC_URL}" >> "$GITHUB_OUTPUT"
-
-      - name: Generate keycloak-config.js from SSM values
-        run: |
-          STAGING=${{ env.WORKING_DIRECTORY }}/docs-staging
-          mkdir -p "${STAGING}/assets/javascripts"
-          cat > "${STAGING}/assets/javascripts/keycloak-config.js" <<EOF
-          window.__KEYCLOAK_CONFIG__ = {
-            clientId: "${{ steps.keycloak.outputs.client_id }}",
-            realm: "${{ steps.keycloak.outputs.realm }}",
-            keycloakUrl: "${{ steps.keycloak.outputs.url }}",
-            basePath: "/riai/docs"
-          };
-          EOF
 
       # ─────────────────────────────────────────────────────────────────
       # DOCKER BUILD & PUSH TO ECR
@@ -224,6 +190,47 @@ jobs:
           environment: ${{ env.ENVIRONMENT }}
           aws-region: ${{ vars.AWS_REGION }}
           whitelist-runner-ip: "true"
+
+      # ─────────────────────────────────────────────────────────────────
+      # SSM PARAMETER SUBSTITUTION
+      # ─────────────────────────────────────────────────────────────────
+      - name: Read SSM Parameters
+        id: ssm-vars
+        uses: Accenture-NEU/312826_ci-cd/.github/actions/ssm-envsubst@dev
+        with:
+          environment: ${{ env.ENVIRONMENT }}
+          parameters: |
+            KC_CLIENT_ID=/riai/docs/keycloak/client_id
+            KC_REALM=/riai/docs/keycloak/realm
+            KC_URL=/riai/docs/keycloak/url
+            ENVIRONMENT_URL=/riai/environment/base_url
+          fail-on-missing: "false"
+          mask-values: "false"
+
+      - name: Substitute SSM values in manifests
+        shell: bash
+        run: |
+          if [ -f "${{ steps.ssm-vars.outputs.env-file }}" ]; then
+            source "${{ steps.ssm-vars.outputs.env-file }}"
+          fi
+
+          SUBST_VARS='${KC_CLIENT_ID} ${KC_REALM} ${KC_URL} ${ENVIRONMENT_URL}'
+          MANIFESTS_PATH="${{ env.WORKING_DIRECTORY }}/k8s-manifests"
+
+          for f in "${MANIFESTS_PATH}"/*.yaml; do
+            if [ -f "$f" ]; then
+              envsubst "${SUBST_VARS}" < "$f" > "$f.tmp"
+              mv "$f.tmp" "$f"
+            fi
+          done
+
+      - name: Generate oauth2-proxy cookie secret
+        shell: bash
+        run: |
+          kubectl create secret generic docs-oauth2-proxy-secret \
+            --from-literal=cookie-secret=$(openssl rand -base64 32 | tr -d '\n') \
+            --namespace=${{ env.K8S_NAMESPACE }} \
+            --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Deploy to Kubernetes
         id: deploy

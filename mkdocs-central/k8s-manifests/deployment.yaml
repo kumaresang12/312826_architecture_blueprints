@@ -1,5 +1,5 @@
 # =============================================================================
-# Deployment for the docs nginx pod
+# Deployment for the docs site: nginx + oauth2-proxy sidecar
 # =============================================================================
 apiVersion: apps/v1
 kind: Deployment
@@ -12,7 +12,7 @@ metadata:
     app.kubernetes.io/part-of: riai
     app.kubernetes.io/managed-by: kubectl
 spec:
-  replicas: 0
+  replicas: 1
   revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate
@@ -33,18 +33,19 @@ spec:
       serviceAccountName: docs
       securityContext:
         runAsNonRoot: true
-        runAsUser: 101
-        runAsGroup: 101
-        fsGroup: 101
         seccompProfile:
           type: RuntimeDefault
+
       containers:
+        # ─────────────────────────────────────────────────────────────
+        # nginx — serves static MkDocs site
+        # ─────────────────────────────────────────────────────────────
         - name: nginx
           image: reinvention-ai/docs:latest
           imagePullPolicy: Always
           ports:
             - name: http
-              containerPort: 8080
+              containerPort: 80
               protocol: TCP
           livenessProbe:
             httpGet:
@@ -78,6 +79,8 @@ spec:
               cpu: 200m
               memory: 128Mi
           securityContext:
+            runAsUser: 101
+            runAsGroup: 101
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: false
             capabilities:
@@ -88,9 +91,59 @@ spec:
               mountPath: /var/cache/nginx
             - name: nginx-run
               mountPath: /var/run
+
+        # ─────────────────────────────────────────────────────────────
+        # oauth2-proxy — handles Keycloak OIDC auth server-side
+        # ─────────────────────────────────────────────────────────────
+        - name: oauth2-proxy
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.7.1
+          ports:
+            - name: auth
+              containerPort: 4180
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: docs-oauth2-proxy
+          env:
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: docs-oauth2-proxy-secret
+                  key: cookie-secret
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: auth
+            initialDelaySeconds: 3
+            periodSeconds: 15
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: auth
+            initialDelaySeconds: 2
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+
       volumes:
         - name: nginx-cache
           emptyDir: {}
         - name: nginx-run
           emptyDir: {}
+
       terminationGracePeriodSeconds: 10

@@ -1,5 +1,6 @@
 # =============================================================================
-# ClusterIP Service for the docs nginx pod
+# ClusterIP Service for the docs site
+# Points to oauth2-proxy (port 4180) which proxies to nginx after auth.
 # =============================================================================
 apiVersion: v1
 kind: Service
@@ -19,5 +20,5 @@ spec:
   ports:
     - name: http
       port: 80
-      targetPort: http
+      targetPort: auth
       protocol: TCP

@@ -35,10 +35,6 @@ theme:
 extra_css:
   - assets/stylesheets/custom.css
 
-extra_javascript:
-  - assets/javascripts/keycloak-config.js
-  - assets/javascripts/keycloak-auth.js
-
 plugins:
   - search
   - awesome-pages
