@@ -228,7 +228,7 @@ jobs:
         shell: bash
         run: |
           kubectl create secret generic docs-oauth2-proxy-secret \
-            --from-literal=cookie-secret=$(openssl rand -base64 32 | tr -d '\n') \
+            --from-literal=cookie-secret=$(openssl rand -hex 16) \
             --namespace=${{ env.K8S_NAMESPACE }} \
             --dry-run=client -o yaml | kubectl apply -f -
 

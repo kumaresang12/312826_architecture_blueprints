@@ -14,8 +14,9 @@ metadata:
     app.kubernetes.io/component: auth
     app.kubernetes.io/managed-by: kubectl
 data:
-  OAUTH2_PROXY_PROVIDER: "keycloak-oidc"
+  OAUTH2_PROXY_PROVIDER: "oidc"
   OAUTH2_PROXY_CLIENT_ID: "${KC_CLIENT_ID}"
+  OAUTH2_PROXY_CLIENT_SECRET: "unused"
   OAUTH2_PROXY_OIDC_ISSUER_URL: "${KC_URL}/realms/${KC_REALM}"
   OAUTH2_PROXY_REDIRECT_URL: "${ENVIRONMENT_URL}/riai/docs/oauth2/callback"
   OAUTH2_PROXY_CODE_CHALLENGE_METHOD: "S256"
