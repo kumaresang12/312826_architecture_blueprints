@@ -85,6 +85,9 @@ jobs:
     name: Build - ${{ inputs.environment || 'dev01' }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment || 'dev01' }}
+    permissions:
+      id-token: write
+      contents: read
     env:
       ENVIRONMENT: ${{ inputs.environment || 'dev01' }}
     outputs:
@@ -178,6 +181,16 @@ jobs:
           context: ${{ env.WORKING_DIRECTORY }}
           image-tag: ${{ github.sha }}
 
+      - name: Build Summary
+        run: |
+          echo "## Build Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Property | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Image URI | \`${{ steps.docker.outputs.image-uri }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Digest | \`${{ steps.docker.outputs.image-digest }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Environment | ${{ env.ENVIRONMENT }} |" >> $GITHUB_STEP_SUMMARY
+
   # ============================================
   # JOB 2: DEPLOY (optional)
   # ============================================
@@ -187,6 +200,9 @@ jobs:
     if: ${{ inputs.deploy }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment || 'dev01' }}
+    permissions:
+      id-token: write
+      contents: read
     env:
       ENVIRONMENT: ${{ inputs.environment || 'dev01' }}
 
@@ -201,17 +217,33 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
           environment: ${{ env.ENVIRONMENT }}
 
+      - name: Setup EKS Access
+        id: eks-access
+        uses: Accenture-NEU/312826_ci-cd/.github/actions/setup-eks-access@dev
+        with:
+          environment: ${{ env.ENVIRONMENT }}
+          aws-region: ${{ vars.AWS_REGION }}
+          whitelist-runner-ip: "true"
+
       - name: Deploy to Kubernetes
+        id: deploy
         uses: Accenture-NEU/312826_ci-cd/.github/actions/k8s-deploy@dev
         with:
-          aws-region: ${{ vars.AWS_REGION }}
-          eks-cluster-name: ${{ vars.EKS_CLUSTER_NAME }}
-          k8s-namespace: ${{ env.K8S_NAMESPACE }}
-          k8s-manifests-path: ${{ env.WORKING_DIRECTORY }}/k8s-manifests
-          k8s-deployment-name: ${{ env.K8S_DEPLOYMENT_NAME }}
-          image-placeholder: ${{ env.IMAGE_PLACEHOLDER }}
+          manifests-path: ${{ env.WORKING_DIRECTORY }}/k8s-manifests/
+          namespace: ${{ env.K8S_NAMESPACE }}
           image: ${{ needs.build.outputs.image }}
-          dry-run: ${{ inputs.dry-run && 'true' || 'false' }}
+          image-placeholder: ${{ env.IMAGE_PLACEHOLDER }}
+          deployment-name: ${{ env.K8S_DEPLOYMENT_NAME }}
+          use-kustomize: "false"
+          dry-run: ${{ inputs.dry-run || 'false' }}
+
+      - name: Remove Runner IP from EKS whitelist
+        if: always()
+        uses: Accenture-NEU/312826_ci-cd/.github/actions/eks-ip-whitelist@dev
+        with:
+          action: remove
+          eks_cluster_name: ${{ steps.eks-access.outputs.eks-cluster-name }}
+          aws_region: ${{ vars.AWS_REGION }}
 
       # ─────────────────────────────────────────────────────────────────
       # SUMMARY
@@ -224,6 +256,7 @@ jobs:
           echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
           echo "| Environment | ${{ env.ENVIRONMENT }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Image | \`${{ needs.build.outputs.image }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Cluster | ${{ steps.eks-access.outputs.eks-cluster-name }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Dry Run | ${{ inputs.dry-run }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Namespace | \`${{ env.K8S_NAMESPACE }}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| URL | https://${{ env.ENVIRONMENT }}.riai.example.com/riai/docs/ |" >> $GITHUB_STEP_SUMMARY
