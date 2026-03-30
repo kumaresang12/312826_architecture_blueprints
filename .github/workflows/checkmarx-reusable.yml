@@ -13,6 +13,8 @@ on:
         required: true
       CHECKMARX_PASSWORD:
         required: true
+      CHECKMARX_PAT:
+        required: true
 
 jobs:
   checkmarx_scan:
