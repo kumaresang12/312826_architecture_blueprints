@@ -17,6 +17,8 @@ on:
 jobs:
   checkmarx_scan:
     runs-on: ubuntu-latest
+    env:
+      CHECKMARX_PAT: ${{ secrets.CHECKMARX_PAT }}
 
     steps:
 
@@ -26,7 +28,7 @@ jobs:
       - name: Clone repos
         run: |
             mkdir repos
-
+            echo "CHECKMARX_PAT length: ${#CHECKMARX_PAT}"
             git clone https://x-access-token:${{ secrets.CHECKMARX_PAT }}@github.com/Accenture-NEU/312826_architecture_blueprints repos/312826_architecture_blueprints
             git clone https://x-access-token:${{ secrets.CHECKMARX_PAT }}@github.com/Accenture-NEU/312826_Reinvention.AI repos/312826_Reinvention.AI
 
