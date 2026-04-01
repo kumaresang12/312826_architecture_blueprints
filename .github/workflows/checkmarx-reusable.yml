@@ -52,7 +52,7 @@ jobs:
 
             mkdir repos
             git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_architecture_blueprints" "repos/312826_architecture_blueprints"
-            # git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Reinvention.AI" "repos/312826_Reinvention.AI"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_ci-cd" "repos/312826_ci-cd"
 
       - name: Create zip package
         run: |
