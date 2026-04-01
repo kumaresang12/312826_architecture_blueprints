@@ -26,3 +26,4 @@ jobs:
       CHECKMARX_PAT: ${{ secrets.CHECKMARX_PAT }}
       CHECKMARX_APP_ID: ${{ secrets.CHECKMARX_APP_ID }}
       CHECKMARX_APP_PRIVATE_KEY: ${{ secrets.CHECKMARX_APP_PRIVATE_KEY }}
+
