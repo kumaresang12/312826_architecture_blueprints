@@ -25,20 +25,29 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Debug CHECKMARX_PAT
-        shell: bash
-        env:
-          CHECKMARX_PAT: ${{ secrets.CHECKMARX_PAT }}
-        run: |
-          echo "CHECKMARX_PAT length: ${#CHECKMARX_PAT}"
+      # - name: Debug CHECKMARX_PAT
+      #   shell: bash
+      #   env:
+      #     CHECKMARX_PAT: ${{ secrets.CHECKMARX_PAT }}
+      #   run: |
+      #     echo "CHECKMARX_PAT length: ${#CHECKMARX_PAT}"
+
+      - name: Create installation token (GitHub App)
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.CHECKMARX_APP_ID }}
+          private-key: ${{ secrets.CHECKMARX_APP_PRIVATE_KEY }}
 
       - name: Clone repos
+        env:
+          GH_APP_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
+            set -euo pipefail
             mkdir repos
-            git clone https://x-access-token:${{ secrets.CHECKMARX_PAT }}@github.com/Accenture-NEU/312826_architecture_blueprints repos/312826_architecture_blueprints
-            git clone https://x-access-token:${{ secrets.CHECKMARX_PAT }}@github.com/Accenture-NEU/312826_Reinvention.AI repos/312826_Reinvention.AI
+            git clone https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_architecture_blueprints repos/312826_architecture_blueprints
+            git clone https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Reinvention.AI repos/312826_Reinvention.AI
 
-        
       - name: Create zip package
         run: |
             zip -r source.zip repos \
