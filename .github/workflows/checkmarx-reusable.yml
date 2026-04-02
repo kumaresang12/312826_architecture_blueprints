@@ -42,6 +42,10 @@ jobs:
         with:
           app-id: ${{ secrets.CHECKMARX_APP_ID }}
           private-key: ${{ secrets.CHECKMARX_APP_PRIVATE_KEY }}
+          owner: Accenture-NEU
+          repositories: |
+            312826_Reinvention.AI
+            312826_architecture_blueprints
 
       - name: Clone repos
         env:
