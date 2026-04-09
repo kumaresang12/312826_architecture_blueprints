@@ -60,7 +60,7 @@ jobs:
       # ════════════════════════════════════════════════════════════════════════
       # OPTIONAL - Uncomment and modify as needed
       # ════════════════════════════════════════════════════════════════════════
-      # working-directory: '.'              # Directory containing your app
+      working-directory: 'python-fastapi'   # Directory containing your app
       # python-version: '3.11'              # Python version for tests
       # skip-tests: false                   # Set to true to skip tests
       # deployment-type: kustomize          # kustomize, helm, or raw
