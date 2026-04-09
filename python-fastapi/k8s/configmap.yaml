@@ -1,3 +1,24 @@
+# =============================================================================
+# ConfigMap for Golden FastAPI Template
+# =============================================================================
+# This ConfigMap defines environment variables for the application.
+#
+# PLACEHOLDER SUBSTITUTION:
+# Values using ${VARIABLE_NAME} syntax are placeholders that get substituted
+# at deployment time. The deploy workflow reads deploy/values.yaml to
+# determine where to fetch each value from:
+#   - ssm://  : AWS SSM Parameter Store (secrets, URLs)
+#   - var://  : GitHub Variables (configuration)
+#   - env://  : Environment variables (ENVIRONMENT, ENVIRONMENT_TYPE)
+#   - static://: Hard-coded values in values.yaml
+#
+# LOCAL DEVELOPMENT:
+# For local development, create a .env file with actual values and use:
+#   envsubst < k8s/configmap.yaml > k8s/configmap-local.yaml
+# Or use the localDefaults in deploy/values.yaml with docker-compose.
+#
+# See deploy/values.yaml for the placeholder registry.
+# =============================================================================
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -9,8 +30,8 @@ metadata:
 data:
   # Application configuration
   APP_SERVICE_NAME: "golden-fastapi-template"
-  APP_ENVIRONMENT: "prod"
-  APP_LOG_LEVEL: "INFO"
+  APP_ENVIRONMENT: "${ENVIRONMENT}"  # Substituted: env://ENVIRONMENT
+  APP_LOG_LEVEL: "${LOG_LEVEL}"      # Substituted: var://LOG_LEVEL (default: INFO)
   APP_DEBUG: "false"
   
   # Server configuration
@@ -28,7 +49,9 @@ data:
   # APP_OPA_URL: "http://opa.opa-system.svc.cluster.local:8181"
   # APP_OPA_POLICY_PATH: "/v1/data/authz/allow"
 
-  # Keycloak configuration (substituted from SSM during deployment)
+  # Keycloak configuration
+  # Substituted from SSM Parameter Store at deployment time
+  # Source: ssm:///${ENVIRONMENT}/riai/keycloak/url
   KEYCLOAK_URL: "${KEYCLOAK_URL}"
   
   # Multi-tenancy defaults
