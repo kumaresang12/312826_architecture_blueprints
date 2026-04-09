@@ -63,6 +63,7 @@ jobs:
       working-directory: 'python-fastapi'   # Directory containing your app
       # python-version: '3.11'              # Python version for tests
       # skip-tests: false                   # Set to true to skip tests
+      lint-paths: 'src tests'               # Paths to run linters on
       # deployment-type: kustomize          # kustomize, helm, or raw
       # manifests-path: 'k8s/'              # Path to K8s manifests
       # dockerfile: 'Dockerfile'            # Path to Dockerfile
