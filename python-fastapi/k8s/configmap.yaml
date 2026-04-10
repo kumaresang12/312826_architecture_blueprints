@@ -30,7 +30,6 @@ metadata:
 data:
   # Application configuration
   APP_SERVICE_NAME: "golden-fastapi-template"
-  APP_ENVIRONMENT: "${ENVIRONMENT}"  # Substituted: env://ENVIRONMENT
   APP_LOG_LEVEL: "${LOG_LEVEL}"      # Substituted: var://LOG_LEVEL (default: INFO)
   APP_DEBUG: "${APP_DEBUG}"          # Substituted: var://APP_DEBUG (default: false)
   

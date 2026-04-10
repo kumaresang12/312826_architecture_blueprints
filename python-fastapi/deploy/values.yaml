@@ -6,10 +6,8 @@
 #
 # Source types:
 #   ssm://     - AWS SSM Parameter Store (use ${ENVIRONMENT} for env-specific paths)
-#   secret://  - GitHub Secret (repository or environment)
-#   var://     - GitHub Variable (supports ?default=value)
-#   env://     - Workflow environment variable
-#   static://  - Static value (can include ${ENVIRONMENT}, ${ENVIRONMENT_TYPE})
+#   secret://  - GitHub Secret (repository or environment secret)
+#   var://     - GitHub Variable (repository or environment, supports ?default=value)
 #
 # Local development:
 #   Set environment variables in your shell or use a .env file with envsubst:
@@ -30,7 +28,7 @@ values:
   # Keycloak authentication endpoint
   KEYCLOAK_URL: "ssm:///${ENVIRONMENT}/riai/keycloak/external_url"
   
-  # Keycloak authentication endpoint
+  # Redis connection URL
   REDIS_URL: "ssm:///${ENVIRONMENT}/riai/redis/url"
   
   # OTLP collector endpoint for tracing
@@ -40,7 +38,7 @@ values:
   # OPA_URL: "ssm:///${ENVIRONMENT}/riai/opa/url"
   
   # ---------------------------------------------------------------------------
-  # Secrets - from GitHub Secrets
+  # Secrets - from GitHub Secrets (repository or environment)
   # ---------------------------------------------------------------------------
   
   # API keys and credentials (uncomment when needed)
@@ -55,16 +53,6 @@ values:
   
   # Debug mode (should be false in production)
   APP_DEBUG: "var://APP_DEBUG?default=false"
-  
-  # ---------------------------------------------------------------------------
-  # Environment-derived values
-  # ---------------------------------------------------------------------------
-  
-  # Environment name (e.g., dev01, prod01)
-  ENVIRONMENT: "env://ENVIRONMENT"
-  
-  # Environment type (sandbox, development, test, performance, production)
-  ENVIRONMENT_TYPE: "env://ENVIRONMENT_TYPE"
 
 # =============================================================================
 # Local Development Defaults
@@ -80,9 +68,9 @@ values:
 
 localDefaults:
   KEYCLOAK_URL: "http://localhost:8080/realms/dev"
+  REDIS_URL: "redis://localhost:6379"
   OTLP_ENDPOINT: "http://localhost:4317"
   OPA_URL: "http://localhost:8181"
   LOG_LEVEL: "DEBUG"
   APP_DEBUG: "true"
   ENVIRONMENT: "local"
-  ENVIRONMENT_TYPE: "development"
