@@ -28,23 +28,23 @@ values:
   # ---------------------------------------------------------------------------
   
   # Keycloak authentication endpoint
-  KEYCLOAK_URL: "ssm:///riai/${ENVIRONMENT}/keycloak/url"
+  KEYCLOAK_URL: "ssm:///${ENVIRONMENT}/riai/keycloak/external_url"
   
-  # Database connection string
-  DATABASE_URL: "ssm:///riai/${ENVIRONMENT}/database/url"
+  # Keycloak authentication endpoint
+  REDIS_URL: "ssm:///${ENVIRONMENT}/riai/redis/url"
   
   # OTLP collector endpoint for tracing
-  # OTLP_ENDPOINT: "ssm:///riai/${ENVIRONMENT}/observability/otlp-endpoint"
+  # OTLP_ENDPOINT: "ssm:///${ENVIRONMENT}/riai/observability/otlp-endpoint"
   
   # OPA authorization service
-  # OPA_URL: "ssm:///riai/${ENVIRONMENT}/opa/url"
+  # OPA_URL: "ssm:///${ENVIRONMENT}/riai/opa/url"
   
   # ---------------------------------------------------------------------------
   # Secrets - from GitHub Secrets
   # ---------------------------------------------------------------------------
   
   # API keys and credentials (uncomment when needed)
-  # API_SECRET_KEY: "secret://API_SECRET_KEY"
+  API_SECRET_KEY: "secret://API_SECRET_KEY"
   
   # ---------------------------------------------------------------------------
   # Configuration - from GitHub Variables (with defaults)

@@ -32,7 +32,7 @@ data:
   APP_SERVICE_NAME: "golden-fastapi-template"
   APP_ENVIRONMENT: "${ENVIRONMENT}"  # Substituted: env://ENVIRONMENT
   APP_LOG_LEVEL: "${LOG_LEVEL}"      # Substituted: var://LOG_LEVEL (default: INFO)
-  APP_DEBUG: "false"
+  APP_DEBUG: "${APP_DEBUG}"          # Substituted: var://APP_DEBUG (default: false)
   
   # Server configuration
   APP_HOST: "0.0.0.0"
@@ -49,10 +49,9 @@ data:
   # APP_OPA_URL: "http://opa.opa-system.svc.cluster.local:8181"
   # APP_OPA_POLICY_PATH: "/v1/data/authz/allow"
 
-  # Keycloak configuration
-  # Substituted from SSM Parameter Store at deployment time
-  # Source: ssm:///${ENVIRONMENT}/riai/keycloak/url
-  KEYCLOAK_URL: "${KEYCLOAK_URL}"
+  KEYCLOAK_URL: "${KEYCLOAK_URL}"     # Substituted: ssm:///riai/keycloak/external_url
+  REDIS_URL: "${REDIS_URL}"           # Substituted: ssm:///riai/redis/url
+  API_SECRET_KEY: "${API_SECRET_KEY}" # Substituted: secret://API_SECRET_KEY
   
   # Multi-tenancy defaults
   APP_DEFAULT_TENANT_ID: "default"
