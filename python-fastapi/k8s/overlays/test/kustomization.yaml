@@ -1,0 +1,13 @@
+# Test Overlay
+# =============
+# Configuration for integration and acceptance testing
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../
+
+patches:
+  - path: deployment-patch.yaml
+  - path: hpa-patch.yaml

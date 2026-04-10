@@ -1,0 +1,7 @@
+# Performance PDB patch - ensure HA during tests
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: golden-fastapi-template
+spec:
+  minAvailable: 2

@@ -1,0 +1,8 @@
+# Test HPA patch
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: golden-fastapi-template
+spec:
+  minReplicas: 1
+  maxReplicas: 2

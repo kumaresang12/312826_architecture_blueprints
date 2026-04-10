@@ -53,6 +53,15 @@ values:
   
   # Debug mode (should be false in production)
   APP_DEBUG: "var://APP_DEBUG?default=false"
+  
+  # ---------------------------------------------------------------------------
+  # Environment context - from workflow
+  # ---------------------------------------------------------------------------
+  
+  # Environment name mapped to app's expected values (dev, staging, prod)
+  # The workflow provides the raw environment name (e.g., devops18, dev01)
+  # which gets transformed via the environment config files
+  ENVIRONMENT: "env://ENVIRONMENT"
 
 # =============================================================================
 # Local Development Defaults

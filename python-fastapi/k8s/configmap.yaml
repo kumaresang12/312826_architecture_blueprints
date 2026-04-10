@@ -7,15 +7,21 @@
 # Values using ${VARIABLE_NAME} syntax are placeholders that get substituted
 # at deployment time. The deploy workflow reads deploy/values.yaml to
 # determine where to fetch each value from:
-#   - ssm://  : AWS SSM Parameter Store (secrets, URLs)
-#   - var://  : GitHub Variables (configuration)
-#   - env://  : Environment variables (ENVIRONMENT, ENVIRONMENT_TYPE)
-#   - static://: Hard-coded values in values.yaml
+#   - ssm://   : AWS SSM Parameter Store (secrets, URLs)
+#   - secret://: GitHub Secrets (API keys, credentials)
+#   - var://   : GitHub Variables (configuration, supports ?default=value)
+#   - env://   : Workflow environment variables (ENVIRONMENT)
 #
 # LOCAL DEVELOPMENT:
 # For local development, create a .env file with actual values and use:
 #   envsubst < k8s/configmap.yaml > k8s/configmap-local.yaml
 # Or use the localDefaults in deploy/values.yaml with docker-compose.
+#
+# ENVIRONMENT MAPPING:
+# The deploy workflow sets ENVIRONMENT from the environment config files:
+#   - sandbox/development → dev
+#   - test/performance → staging
+#   - production → prod
 #
 # See deploy/values.yaml for the placeholder registry.
 # =============================================================================
@@ -30,8 +36,9 @@ metadata:
 data:
   # Application configuration
   APP_SERVICE_NAME: "golden-fastapi-template"
-  APP_LOG_LEVEL: "${LOG_LEVEL}"      # Substituted: var://LOG_LEVEL (default: INFO)
-  APP_DEBUG: "${APP_DEBUG}"          # Substituted: var://APP_DEBUG (default: false)
+  APP_ENVIRONMENT: "${ENVIRONMENT}"   # Substituted: env://ENVIRONMENT (dev, staging, prod)
+  APP_LOG_LEVEL: "${LOG_LEVEL}"        # Substituted: var://LOG_LEVEL (default: INFO)
+  APP_DEBUG: "${APP_DEBUG}"            # Substituted: var://APP_DEBUG (default: false)
   
   # Server configuration
   APP_HOST: "0.0.0.0"
