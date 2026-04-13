@@ -3,6 +3,7 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: golden-fastapi-template
+  namespace: golden-fastapi
 spec:
   minReplicas: 1
   maxReplicas: 3

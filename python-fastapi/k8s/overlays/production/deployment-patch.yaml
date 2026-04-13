@@ -3,6 +3,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: golden-fastapi-template
+  namespace: golden-fastapi
 spec:
   replicas: 3
   template:

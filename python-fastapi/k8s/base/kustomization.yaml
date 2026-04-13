@@ -13,11 +13,13 @@ resources:
   - networkpolicy.yaml
   - ingress.yaml
 
-# Common labels applied to all resources
-commonLabels:
-  app.kubernetes.io/name: golden-fastapi-template
-  app.kubernetes.io/part-of: platform
-  app.kubernetes.io/managed-by: kustomize
+# Labels applied to all resources
+labels:
+  - pairs:
+      app.kubernetes.io/name: golden-fastapi-template
+      app.kubernetes.io/part-of: platform
+      app.kubernetes.io/managed-by: kustomize
+    includeSelectors: true
 
 # Image configuration - will be updated by CI/CD pipeline
 # The 'name' field must match the image reference in deployment.yaml
