@@ -49,7 +49,7 @@ permissions:
 jobs:
   build:
     name: Build & Publish
-    uses: Accenture-NEU/312826_ci-cd/.github/workflows/py-build-publish.yml@feat/RIAI-1075-ReusableActions
+    uses: Accenture-NEU/312826_ci-cd/.github/workflows/py-build-publish.yml@dev
     with:
       # ════════════════════════════════════════════════════════════════════════
       # REQUIRED - Update these for your application
