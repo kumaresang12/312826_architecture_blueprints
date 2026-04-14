@@ -46,6 +46,20 @@ jobs:
           repositories: |
             312826_Reinvention.AI
             312826_architecture_blueprints
+            312826_Canvas
+            312826_Tools            
+            312826_Control-Tower
+            312826_Infrastructure
+            312826_Enterprise-Memory
+            312826_sre-sec-and-gov-control-plane-api
+            312826_OPA
+            312826_Canvas-VS
+            312826_ci-cd
+            312826_DeveloperToolsAutomation
+            312826_Connectors
+            312826_sre-sec-and-gov-control-plane-audit-consumer
+            312826_sre-sec-and-gov-control-plane-otel-consumer
+            312826_api-agent
 
       - name: Clone repos
         env:
@@ -57,6 +71,20 @@ jobs:
             mkdir repos
             git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_architecture_blueprints" "repos/312826_architecture_blueprints"
             git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Reinvention.AI" "repos/312826_Reinvention.AI"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Canvas" "repos/312826_Canvas"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Tools" "repos/312826_Tools"            
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Control-Tower" "repos/312826_Control-Tower"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Infrastructure" "repos/312826_Infrastructure"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Enterprise-Memory" "repos/312826_Enterprise-Memory"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_sre-sec-and-gov-control-plane-api" "repos/312826_sre-sec-and-gov-control-plane-api"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_OPA" "repos/312826_OPA"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Canvas-VS" "repos/312826_Canvas-VS"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_ci-cd" "repos/312826_ci-cd"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_DeveloperToolsAutomation" "repos/312826_DeveloperToolsAutomation"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Connectors" "repos/312826_Connectors"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_sre-sec-and-gov-control-plane-audit-consumer" "repos/312826_sre-sec-and-gov-control-plane-audit-consumer"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_sre-sec-and-gov-control-plane-otel-consumer" "repos/312826_sre-sec-and-gov-control-plane-otel-consumer"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_api-agent" "repos/312826_api-agent"
 
       - name: Create zip package
         run: |
