@@ -1,0 +1,70 @@
+# =============================================================================
+# ConfigMap for Golden FastAPI Template
+# =============================================================================
+# This ConfigMap defines environment variables for the application.
+#
+# PLACEHOLDER SUBSTITUTION:
+# Values using ${VARIABLE_NAME} syntax are placeholders that get substituted
+# at deployment time. The deploy workflow reads deploy/values.yaml to
+# determine where to fetch each value from:
+#   - ssm://   : AWS SSM Parameter Store (secrets, URLs)
+#   - secret://: GitHub Secrets (API keys, credentials)
+#   - var://   : GitHub Variables (configuration, supports ?default=value)
+#   - env://   : Workflow environment variables (ENVIRONMENT)
+#
+# LOCAL DEVELOPMENT:
+# For local development, create a .env file with actual values and use:
+#   envsubst < k8s/configmap.yaml > k8s/configmap-local.yaml
+# Or use the localDefaults in deploy/values.yaml with docker-compose.
+#
+# ENVIRONMENT MAPPING:
+# The deploy workflow sets ENVIRONMENT from the environment config files:
+#   - sandbox/development → dev
+#   - test/performance → staging
+#   - production → prod
+#
+# See deploy/values.yaml for the placeholder registry.
+# =============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: golden-fastapi-config
+  namespace: golden-fastapi
+  labels:
+    app.kubernetes.io/name: golden-fastapi-template
+    app.kubernetes.io/component: config
+data:
+  # Application configuration
+  APP_SERVICE_NAME: "golden-fastapi-template"
+  APP_ENVIRONMENT: "${ENVIRONMENT}"   # Substituted: env://ENVIRONMENT (dev, staging, prod)
+  APP_LOG_LEVEL: "${LOG_LEVEL}"        # Substituted: var://LOG_LEVEL (default: INFO)
+  APP_DEBUG: "${APP_DEBUG}"            # Substituted: var://APP_DEBUG (default: false)
+  
+  # Server configuration
+  APP_HOST: "0.0.0.0"
+  APP_PORT: "8000"
+  
+  # Telemetry configuration
+  APP_ENABLE_TRACING: "true"
+  APP_ENABLE_METRICS: "true"
+  # Configure OTLP endpoint for your observability stack
+  # APP_OTLP_ENDPOINT: "http://otel-collector.observability.svc.cluster.local:4317"
+  
+  # OPA configuration
+  APP_OPA_ENABLED: "false"
+  # APP_OPA_URL: "http://opa.opa-system.svc.cluster.local:8181"
+  # APP_OPA_POLICY_PATH: "/v1/data/authz/allow"
+
+  KEYCLOAK_URL: "${KEYCLOAK_URL}"     # Substituted: ssm:///riai/keycloak/external_url
+  REDIS_URL: "${REDIS_URL}"           # Substituted: ssm:///riai/redis/url
+  API_SECRET_KEY: "${API_SECRET_KEY}" # Substituted: secret://API_SECRET_KEY
+  
+  # Multi-tenancy defaults
+  APP_DEFAULT_TENANT_ID: "default"
+  APP_DEFAULT_REGION: "us-east-1"
+  
+  # Resilience configuration
+  APP_RETRY_MAX_ATTEMPTS: "3"
+  APP_RETRY_BASE_DELAY_SECONDS: "0.5"
+  APP_CIRCUIT_BREAKER_FAILURE_THRESHOLD: "5"
+  APP_CIRCUIT_BREAKER_RECOVERY_TIMEOUT: "30"

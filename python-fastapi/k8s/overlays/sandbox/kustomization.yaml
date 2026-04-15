@@ -1,0 +1,13 @@
+# Sandbox Overlay
+# ================
+# Minimal resources for quick iteration and testing
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+patches:
+  - path: deployment-patch.yaml
+  - path: hpa-patch.yaml

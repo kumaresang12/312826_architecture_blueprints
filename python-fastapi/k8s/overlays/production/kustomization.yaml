@@ -1,0 +1,14 @@
+# Production Overlay
+# ===================
+# Full production configuration with high availability
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+patches:
+  - path: deployment-patch.yaml
+  - path: hpa-patch.yaml
+  - path: pdb-patch.yaml

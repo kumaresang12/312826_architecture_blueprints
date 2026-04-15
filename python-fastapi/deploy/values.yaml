@@ -1,0 +1,85 @@
+# =============================================================================
+# Placeholder Values Configuration
+# =============================================================================
+# This file defines placeholders used in K8s manifests and their sources.
+# The deploy workflow reads this file to resolve values at deployment time.
+#
+# Source types:
+#   ssm://     - AWS SSM Parameter Store (use ${ENVIRONMENT} for env-specific paths)
+#   secret://  - GitHub Secret (repository or environment secret)
+#   var://     - GitHub Variable (repository or environment, supports ?default=value)
+#
+# Local development:
+#   Set environment variables in your shell or use a .env file with envsubst:
+#   $ source .env && envsubst < k8s/configmap.yaml
+#
+# =============================================================================
+
+apiVersion: riai.accenture.com/v1
+kind: PlaceholderValues
+metadata:
+  name: golden-fastapi-template
+
+values:
+  # ---------------------------------------------------------------------------
+  # Infrastructure - from SSM Parameter Store
+  # ---------------------------------------------------------------------------
+  
+  # Keycloak authentication endpoint
+  KEYCLOAK_URL: "ssm:///${ENVIRONMENT}/riai/keycloak/external_url"
+  
+  # Redis connection URL
+  REDIS_URL: "ssm:///${ENVIRONMENT}/riai/redis/url"
+  
+  # OTLP collector endpoint for tracing
+  # OTLP_ENDPOINT: "ssm:///${ENVIRONMENT}/riai/observability/otlp-endpoint"
+  
+  # OPA authorization service
+  # OPA_URL: "ssm:///${ENVIRONMENT}/riai/opa/url"
+  
+  # ---------------------------------------------------------------------------
+  # Secrets - from GitHub Secrets (repository or environment)
+  # ---------------------------------------------------------------------------
+  
+  # API keys and credentials (uncomment when needed)
+  API_SECRET_KEY: "secret://API_SECRET_KEY"
+  
+  # ---------------------------------------------------------------------------
+  # Configuration - from GitHub Variables (with defaults)
+  # ---------------------------------------------------------------------------
+  
+  # Log level per environment
+  LOG_LEVEL: "var://LOG_LEVEL?default=INFO"
+  
+  # Debug mode (should be false in production)
+  APP_DEBUG: "var://APP_DEBUG?default=false"
+  
+  # ---------------------------------------------------------------------------
+  # Environment context - from workflow
+  # ---------------------------------------------------------------------------
+  
+  # Environment name mapped to app's expected values (dev, staging, prod)
+  # The workflow provides the raw environment name (e.g., devops18, dev01)
+  # which gets transformed via the environment config files
+  ENVIRONMENT: "env://ENVIRONMENT"
+
+# =============================================================================
+# Local Development Defaults
+# =============================================================================
+# These values are suggested for local development.
+# Copy to a .env file or export in your shell.
+#
+# Usage:
+#   cp deploy/values.yaml.local.example .env
+#   source .env
+#   envsubst < k8s/configmap.yaml | kubectl apply -f -
+# =============================================================================
+
+localDefaults:
+  KEYCLOAK_URL: "http://localhost:8080/realms/dev"
+  REDIS_URL: "redis://localhost:6379"
+  OTLP_ENDPOINT: "http://localhost:4317"
+  OPA_URL: "http://localhost:8181"
+  LOG_LEVEL: "DEBUG"
+  APP_DEBUG: "true"
+  ENVIRONMENT: "local"
