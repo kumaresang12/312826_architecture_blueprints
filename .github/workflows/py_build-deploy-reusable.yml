@@ -23,10 +23,10 @@ on:
         required: true
         type: choice
         options:
-          - devops11
+          - devops18
           - devops15
           - dev01
-        default: 'devops11'
+        default: 'devops18'
       
       deploy:
         description: 'Deploy to Kubernetes after build'
