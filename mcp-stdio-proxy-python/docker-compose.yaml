@@ -1,0 +1,19 @@
+# docker-compose.yaml — Local development for Python MCP proxy (skillz)
+# Usage:
+#   docker compose up --build
+#   Then configure LiteLLM to use http://mcp-skillz:8000/mcp
+
+services:
+  mcp-skillz:
+    build:
+      context: .
+    container_name: mcp-skillz
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/mcp')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

@@ -1,0 +1,39 @@
+# docker-compose.yaml — Local development for MCP stdio-to-HTTP proxy
+# Usage:
+#   docker compose up --build
+#   Then configure LiteLLM to use http://mcp-pollinations:8000/sse
+
+services:
+  mcp-pollinations:
+    build:
+      context: .
+      args:
+        MCP_PACKAGES: "@pollinations/model-context-protocol"
+    container_name: mcp-pollinations
+    ports:
+      - "8000:8000"
+    environment:
+      MCP_COMMAND: "pollinations-mcp"
+      MCP_TRANSPORT: "streamableHttp"
+      MCP_LOG_LEVEL: "info"
+      # Pass through any API keys needed by the MCP server
+      # POLLINATIONS_API_KEY: "${POLLINATIONS_API_KEY}"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Example: add more MCP servers as separate services
+  # mcp-tavily:
+  #   build:
+  #     context: .
+  #     args:
+  #       MCP_PACKAGES: "tavily-mcp"
+  #   ports:
+  #     - "8001:8000"
+  #   environment:
+  #     MCP_COMMAND: "tavily-mcp"
+  #     TAVILY_API_KEY: "${TAVILY_API_KEY}"
