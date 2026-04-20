@@ -190,5 +190,5 @@ jobs:
     # AWS does not require any additional secrets for this workflow since it uses GitHub OIDC for AWS credentials
     # but this allows more flexibility if additional secrets are needed in the future (e.g. for non-AWS deployments)
     secrets:
-      secret-parameters:
-        MY_API_KEY=secrets.SOME_API_KEY
+      secret-parameters: |
+        MY_API_KEY=${{ secrets.SOME_API_KEY }}
