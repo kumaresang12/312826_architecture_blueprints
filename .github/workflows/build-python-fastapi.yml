@@ -79,3 +79,52 @@ jobs:
     
     secrets: inherit
 
+  auto-deploy:
+    name: Trigger Auto Deploy
+    runs-on: ubuntu-latest
+    needs: build
+    if: |
+      needs.build.result == 'success' &&
+      (
+        (github.event_name == 'pull_request' && github.base_ref == 'dev' && (github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'synchronize') && github.event.pull_request.head.repo.fork == false) ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/dev')
+      )
+
+    steps:
+      - name: Validate cross-repo token
+        env:
+          CROSS_REPO_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+        run: |
+          if [ -z "$CROSS_REPO_TOKEN" ]; then
+            echo "::error::CROSS_REPO_TOKEN secret is required for auto-deploy dispatch to 312826_ci-cd."
+            exit 1
+          fi
+
+      - name: Resolve target environment
+        id: target
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "environment=test01" >> "$GITHUB_OUTPUT"
+            echo "reason=pr-to-dev" >> "$GITHUB_OUTPUT"
+          else
+            echo "environment=devops18" >> "$GITHUB_OUTPUT"
+            echo "reason=push-to-dev" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Dispatch auto-deploy request to CI/CD repository
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          repository: Accenture-NEU/312826_ci-cd
+          event-type: auto-deploy
+          client-payload: |
+            {
+              "application": "golden-fastapi-template",
+              "version": "${{ needs.build.outputs.version }}",
+              "environment": "${{ steps.target.outputs.environment }}",
+              "source_repository": "${{ github.repository }}",
+              "source_sha": "${{ github.sha }}",
+              "source_event": "${{ github.event_name }}",
+              "source_reason": "${{ steps.target.outputs.reason }}"
+            }
+

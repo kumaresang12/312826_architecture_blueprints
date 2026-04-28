@@ -94,6 +94,20 @@ class Settings(BaseSettings):
         description="Timeout for OPA requests in seconds",
     )
 
+    # AWS Bedrock configuration
+    bedrock_enabled: bool = Field(
+        default=True,
+        description="Enable AWS Bedrock connectivity check on startup",
+    )
+    bedrock_region: str = Field(
+        default="us-east-1",
+        description="AWS region for Bedrock",
+    )
+    bedrock_model_id: str = Field(
+        default="anthropic.claude-3-haiku-20240307-v1:0",
+        description="Default Bedrock model ID for connectivity check",
+    )
+
     # Resilience configuration
     retry_max_attempts: int = Field(
         default=3,
