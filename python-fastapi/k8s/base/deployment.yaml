@@ -139,3 +139,6 @@ metadata:
   namespace: golden-fastapi
   labels:
     app.kubernetes.io/name: golden-fastapi-template
+  annotations:
+    # IRSA: IAM Role for Service Account - replace with your actual role ARN
+    eks.amazonaws.com/role-arn: ${OIDC_ROLE_ARN}

@@ -30,7 +30,11 @@ values:
   
   # Redis connection URL
   REDIS_URL: "ssm:///${ENVIRONMENT}/riai/redis/url"
-  
+
+  # Service account role ARN for IRSA (IAM Role for Service Account)
+  OIDC_ROLE_ARN: "ssm:///${ENVIRONMENT}/riai/golden/irsa/role_arn"
+
+
   # OTLP collector endpoint for tracing
   # OTLP_ENDPOINT: "ssm:///${ENVIRONMENT}/riai/observability/otlp-endpoint"
   

@@ -22,6 +22,45 @@ logger = structlog.get_logger(__name__)
 
 # Comment to trigger build & deploy sandbox
 
+
+async def check_bedrock_connectivity() -> bool:
+    """
+    Verify connectivity to AWS Bedrock.
+
+    Lists available foundation models to confirm IRSA credentials
+    and Bedrock access are working correctly.
+
+    Returns:
+        bool: True if connectivity check passes, False otherwise.
+    """
+    import boto3
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    settings = get_settings()
+
+    try:
+        bedrock_client = boto3.client(
+            "bedrock",
+            region_name=settings.bedrock_region,
+        )
+        # List foundation models as a lightweight connectivity check
+        response = bedrock_client.list_foundation_models(byOutputModality="TEXT")
+        model_count = len(response.get("modelSummaries", []))
+        logger.info(
+            "bedrock_connectivity_check_passed",
+            region=settings.bedrock_region,
+            available_models=model_count,
+        )
+        return True
+    except (BotoCoreError, ClientError) as e:
+        logger.error(
+            "bedrock_connectivity_check_failed",
+            region=settings.bedrock_region,
+            error=str(e),
+        )
+        return False
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """
@@ -43,6 +82,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Initialize telemetry
     setup_telemetry()
+
+    # Check Bedrock connectivity if enabled
+    if settings.bedrock_enabled:
+        await check_bedrock_connectivity()
 
     # Add your startup logic here:
     # - Database connection pool
