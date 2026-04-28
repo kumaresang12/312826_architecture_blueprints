@@ -107,7 +107,7 @@ jobs:
             echo "environment=test01" >> "$GITHUB_OUTPUT"
             echo "reason=pr-to-dev" >> "$GITHUB_OUTPUT"
           else
-            echo "environment=devops18" >> "$GITHUB_OUTPUT"
+            echo "environment=dev01" >> "$GITHUB_OUTPUT"
             echo "reason=push-to-dev" >> "$GITHUB_OUTPUT"
           fi
 
