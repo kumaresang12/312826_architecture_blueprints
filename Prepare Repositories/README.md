@@ -25,6 +25,8 @@ With the singe repos we have the codeowners addressed on top level of the repos.
 - Marketplace team: 312826_engineering-mkpl-appr_Write
 - DevOps team: 312826_devops_Write
 - SRE team: 312826_sre_Write
+- UMP team: 312826_ump-appr_Write
+- PM team: 312826_pm_Write
 For DevOps and SRE we don't have a dedicated approver team.
 
 # Configure Repository
