@@ -1,18 +1,7 @@
 $baseDir = "C:\Users\melanie.wolf\source\repos"
 $org = "Accenture-NEU"
-$repos = @(   
-    "312826_sre-sec-and-gov-control-plane-otel-consumer",
-    "312826_sre-sec-and-gov-control-plane-audit-consumer",
-    "312826_mkp-velero",
-    "312826_mkp-vectormcp",
-    "312826_mkp-secretstoremcp",
-    "312826_mkp-scmmcp",
-    "312826_mkp-postgresql-ha",
-    "312826_mkp-pgadmin4",
-    "312826_mkp-objectstoremcp",
-    "312826_mkp-gitlab",
-    "312826_mkp-databasemcp",
-    "312826_mkp-cert-manager"
+$repos = @(
+    "312826_Canvas-Agents"
 )
 
 # Create branches in each repository
@@ -134,12 +123,16 @@ $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
 
 # Add teams to each repository
 $writeTeams = @(
-    "312826_engineering-mkpl_write",
-    "312826_engineering_write",
-    "312826_sre_write", "312826_engineering_admin"
+    "312826_Canv-appr_Write",
+    "312826_engineering-mkpl_Write",
+    "312826_engineering_Write",
+    "312826_sre_Write",
+    "312826_ump_Write",
+    "312826_ump-pm_Write",
+    "312826_pm_Write"
 )
 $adminTeams = @(
-    "312826_devops_maint"
+    "312826_devops_Maint"
 )
 
 Write-Host "`n--- Adding teams to each repository ---" -ForegroundColor Magenta
