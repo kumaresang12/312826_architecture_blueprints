@@ -3,6 +3,7 @@ on:
     paths: ['**/Dockerfile', '**/*.Dockerfile']
 
 permissions:
+  contents: read
   pull-requests: write
 
 jobs:
@@ -10,7 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          token: ${{ github.token }}
+
       - uses: Accenture-NEU/10402_CentralRepo_DevSecOps_Slim_Docker@main
         with:
-          dockerfile: Dockerfile
-          mode: comment    # comment | fail
+          mode: comment

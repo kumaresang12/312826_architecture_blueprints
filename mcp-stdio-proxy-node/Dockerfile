@@ -24,7 +24,7 @@
 #
 # Example run:
 #   docker run -p 8000:8000 \
-#     -e MCP_COMMAND="pollinations-mcp" \
+#     -e MCP_COMMAND="pollinations-mcp" \  
 #     mcp-proxy-pollinations:latest
 # =============================================================================
 
@@ -38,22 +38,22 @@ ARG MCP_PACKAGES="@pollinations/model-context-protocol"
 
 # Install supergateway and MCP server packages globally
 RUN npm install -g supergateway ${MCP_PACKAGES} && \
-    npm cache clean --force
+    npm cache clean --force  
 
 # Create non-root user
 RUN addgroup -g 1000 -S appgroup && \
     adduser -u 1000 -S appuser -G appgroup
 
-# Runtime configuration with sensible defaults
+# Runtime configuration with sensible defaults.
 ENV MCP_COMMAND="pollinations-mcp" \
     MCP_ARGS="" \
     MCP_PORT=8000 \
     MCP_TRANSPORT="streamableHttp" \
     MCP_LOG_LEVEL="info" \
     NODE_ENV=production
-
+  
 EXPOSE ${MCP_PORT}
-
+ 
 USER appuser
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
