@@ -38,7 +38,7 @@ ARG MCP_PACKAGES="@pollinations/model-context-protocol"
 
 # Install supergateway and MCP server packages globally
 RUN npm install -g supergateway ${MCP_PACKAGES} && \
-    npm cache clean --force
+    npm cache clean --force  
 
 # Create non-root user
 RUN addgroup -g 1000 -S appgroup && \
