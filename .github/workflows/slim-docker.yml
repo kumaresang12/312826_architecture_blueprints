@@ -17,9 +17,3 @@ jobs:
       - uses: Accenture-NEU/10402_CentralRepo_DevSecOps_Slim_Docker@main
         with:
           mode: comment
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: slim-docker-report
-          path: report.md
