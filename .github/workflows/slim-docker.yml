@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Accenture-NEU/10402_CentralRepo_DevSecOps_Slim_Docker@v1
+      - uses: Accenture-NEU/10402_CentralRepo_DevSecOps_Slim_Docker@main
         with:
           dockerfile: Dockerfile
           mode: comment    # comment | fail
