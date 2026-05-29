@@ -51,9 +51,9 @@ ENV MCP_COMMAND="pollinations-mcp" \
     MCP_TRANSPORT="streamableHttp" \
     MCP_LOG_LEVEL="info" \
     NODE_ENV=production
-
+  
 EXPOSE ${MCP_PORT}
-
+ 
 USER appuser
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
