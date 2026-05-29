@@ -44,7 +44,7 @@ RUN npm install -g supergateway ${MCP_PACKAGES} && \
 RUN addgroup -g 1000 -S appgroup && \
     adduser -u 1000 -S appuser -G appgroup
 
-# Runtime configuration with sensible defaults
+# Runtime configuration with sensible defaults.
 ENV MCP_COMMAND="pollinations-mcp" \
     MCP_ARGS="" \
     MCP_PORT=8000 \
