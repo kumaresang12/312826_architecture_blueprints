@@ -24,7 +24,7 @@
 #
 # Example run:
 #   docker run -p 8000:8000 \
-#     -e MCP_COMMAND="pollinations-mcp" \
+#     -e MCP_COMMAND="pollinations-mcp" \  
 #     mcp-proxy-pollinations:latest
 # =============================================================================
 
