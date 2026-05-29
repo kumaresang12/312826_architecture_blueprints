@@ -16,5 +16,4 @@ jobs:
 
       - uses: Accenture-NEU/10402_CentralRepo_DevSecOps_Slim_Docker@main
         with:
-          dockerfile: Dockerfile
           mode: comment
