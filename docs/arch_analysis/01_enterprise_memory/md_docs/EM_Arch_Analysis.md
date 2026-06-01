@@ -69,7 +69,7 @@ The platform's trajectory makes the gap sharper. The target is not better docume
 - A **knowledge graph** answers *"what is true, and how do things relate?"* — entities and typed relationships.
 - A **context graph** — a higher-order abstraction over a knowledge graph — additionally captures *"what happened, why it happened, and how processes tend to unfold,"* storing entities **plus** events, actions, decision traces, and lineage, under deeper integration and governance.
 
-Measured against this yardstick, EM sits at the bottom rung. Closing the distance is not a matter of tuning retrieval; it requires building the layers above it.
+Measured against this yardstick, EM sits at the lowest level. Closing the distance is not a matter of tuning retrieval; it requires building the layers above it.
 
 ## What this implies: four things must be revamped
 
@@ -135,122 +135,106 @@ This positioning is worth pausing on, because it surfaces a recurring theme. In 
 
 ## The intended functional architecture ("as designed")
 
-Synthesized from the platform's Enterprise Memory materials, the designed functional architecture is a **left-to-right memory pipeline** organized into lanes — Sources → Ingestion → Processing → Memory Services → Consumers — sitting on shared Infrastructure, with a set of cross-cutting "enterprise posture" guarantees. The decomposition below assigns each designed function an ID (`EM.n`) for traceability through the rest of this analysis.
+Two authoritative sources now define what EM is *intended* to do, and they sit at different altitudes. **Product Management's _Key Context Usage Requirements_** (EM-01 – EM-18) state *what* EM must do; the **engineering architecture materials** sketch *how* an early design would deliver a slice of it. We lead with the requirements — they are the authoritative baseline and the reference frame for the rest of this analysis — and then show the engineering design view beneath, because the gap between the two is itself a finding.
 
-### A. Sources & Connectors
+### The authoritative requirements baseline (EM-01 – EM-18)
 
-| ID | Function | Designed to do |
-|---|---|---|
-| EM.1 | Construct Chat ingestion | Ingest every conversation (messages, projects) |
-| EM.2 | Internal API ingestion | Ingest events and records from domain systems |
-| EM.3 | Project Context ingestion | Ingest files, settings, ownership, artifacts |
-| EM.4 | External Connectors | Pull from SharePoint, Drive, Jira and similar sources |
+Product groups eighteen requirements under five themes. These `EM-NN` identifiers are the **canonical traceability IDs** used from here on (they supersede the ad-hoc IDs used in earlier drafts of this section).
 
-### B. Ingestion Lane
+| Theme | ID | Requirement | In one line |
+|---|---|---|---|
+| **Architecture** | EM-01 | Flexible Source Integration | Internal vectorised collections **and** external vector stores via MCP tools, both first-class, blended in one query |
+| | EM-02 | Two-Tier Memory (STM / LTM) | Ephemeral session memory **and** persistent versioned long-term memory; writes routed, reads draw from both in precedence |
+| | EM-03 | Hierarchical Context Scoping | Retrieval bounded to the active level — session → step → workstream → journey → project → tenant (additive) |
+| | EM-04 | Composite Context | Context spans sourced knowledge **plus** chat history **plus** in-session generated content ("the doc we just generated") |
+| | EM-05 | Knowledge Graph for Traversal | Persistent KG of typed enterprise entities under tenant ontologies, **plus a session-scoped context graph**; graph traversal as an alternative/complement to vector search |
+| **Data characteristics** | EM-06 | Multimodal Retrieval & Rendering | Ingest/parse/retrieve text, tables, images, diagrams, audio, code, BPMN — and render each modality appropriately |
+| | EM-07 | Multilingual Data & Prompt Support | Language-appropriate embedding, cross-lingual retrieval, answer in the prompt's language |
+| **Data sovereignty & governance** | EM-08 | Source-Level RBAC End to End | Source RBAC honoured at retrieval; a user who can't see a doc at source never receives it, even via a chunk |
+| | EM-09 | Consent, Data Residency & Privacy | Consent-gated ingestion; region-isolated stores (no cross-region); right-to-erasure propagated across vector/index/cache/LTM |
+| | EM-10 | Content Safety Filtering on Retrieval | Tenant safety policies gate retrieved content before the LLM, after RBAC and dedup; suppressions logged |
+| **Retrieval mechanics** | EM-11 | Source Prioritisation & Ranking | Configurable ranking (trust, quality, recency, similarity) into a token-budgeted, deterministically-pruned window |
+| | EM-12 | Sub-Question Retrieval & Parallel Access | Handle a decomposed sub-question as a discrete, self-contained, rankable retrieval |
+| | EM-13 | Graceful Degradation | If an external source is unreachable, serve from what's available and report what was/wasn't consulted |
+| **Accountability & observability** | EM-14 | Full Source Traceability | Every response traceable to chunk → document → section, with confidence and navigation to source |
+| | EM-15 | Immutable Response History | Capture the exact chunks/versions used at generation time; later doc updates don't alter past responses |
+| | EM-16 | Knowledge Quality Feedback Loop | User quality flags tag the grounding objects for admin review; the mechanism by which EM improves over time |
+| | EM-17 | Audit Trail for Source Access | Immutable record of who queried, what was consulted/returned/suppressed — for compliance and investigation |
+| | EM-18 | Operational Observability | Ingestion/retrieval/store/cost health metrics in real time; anomalous-access detection in the security view |
 
-| ID | Function | Designed to do |
-|---|---|---|
-| EM.5 | Connector Service | Pull · push · sync from sources |
-| EM.6 | Normalization | Parse · dedupe · clean |
-| EM.7 | Identity & ACL | Resolve users · permissions |
-| EM.8 | PII & Policy (pre) | Redact · classify before storage |
+A single observation dominates: **Product's requirements already mandate the things this analysis has been arguing for.** EM-05 requires a *persistent knowledge graph plus a session-scoped context graph* — the context-graph thesis is now a hard requirement, not a recommendation. EM-02 requires *two-tier (short-term / long-term) memory* — a genuine stateful memory lifecycle. And an entire theme — *data sovereignty & governance* (EM-08/09/10) — introduces consent, data residency, right-to-erasure, end-to-end source RBAC, and content-safety filtering that the engineering design barely touches.
 
-### C. Processing
+### The engineering design view
 
-| ID | Function | Designed to do |
-|---|---|---|
-| EM.9 | Enrichment | Extract entities · summaries · tags |
-| EM.10 | Embedding | Chunk · vectorize |
-| EM.11 | Model Version Tagging | Stamp `embedding_model_v` for reproducibility |
-| EM.12 | DLQ & Retry | Kafka dead-letter and retry on failure |
+For contrast, the platform's engineering materials describe an initial design as a **left-to-right memory pipeline** — Sources → Ingestion → Processing → Memory Services → Consumers — over shared Infrastructure, with cross-cutting "enterprise posture" guarantees:
 
-### D. Memory Services
+| Lane | Designed functions |
+|---|---|
+| **A · Sources & Connectors** | Construct-chat / internal-API / project-context ingestion; external connectors (SharePoint, Drive, Jira) |
+| **B · Ingestion** | Connector service (pull·push·sync); normalization (parse·dedupe·clean); identity & ACL; PII & policy (pre-store) |
+| **C · Processing** | Enrichment (entities·summaries·tags); embedding (chunk·vectorize); model-version tagging; DLQ & retry |
+| **D · Memory Services** | Memory store (versioned objects); retrieval API (search·rank·recall); prompt library; vector cache; PII & policy (query); governance & audit |
+| **E · Consumers** | Canvas/chat context; IH Context Builder; Tools Pod |
+| **F · Enterprise Posture** | Tenant + residency; auditability; deletion + compliance; reproducibility |
 
-| ID | Function | Designed to do |
-|---|---|---|
-| EM.13 | Memory Store | Versioned **memory objects** (facts, decisions, summaries, snippets, templates, references) with identity, tenant/region, compliance, content, provenance, ACL; index + versioning |
-| EM.14 | Retrieval API | Search · rank · recall (semantic + hybrid) |
-| EM.15 | Prompt Library | Versioned prompt assets: namespaces, immutable versions, activation pointers, policy annotations |
-| EM.16 | Vector Cache | Low-latency/cost retrieval without bypassing policy |
-| EM.17 | PII & Policy (query) | Filter on read |
-| EM.18 | Governance & Audit | Logs · lineage · access; evidence outputs for regulated use |
-
-### E. Consumers (surfaces EM serves)
-
-| ID | Function | Designed to do |
-|---|---|---|
-| EM.19 | Canvas / Chat context | Hydrate the Construct chat with project context |
-| EM.20 | IH Context Builder | Provide agent context to the Integration Hub |
-| EM.21 | Tools Pod | Expose knowledge tools to agents |
-
-### F. Enterprise Posture (cross-cutting)
-
-| ID | Function | Designed to do |
-|---|---|---|
-| EM.22 | Tenant + Residency | Multi-tenant isolation; region-pinned storage and processing |
-| EM.23 | Auditability | Structured audit events and evidence (model/index versions, policy applied) |
-| EM.24 | Deletion + Compliance | Propagate deletion across metadata + vector store + cache; no ghost vectors; right-to-forget evidence |
-| EM.25 | Reproducibility | Versioned prompt + memory + model + index for explainable, stable results |
-
-Two observations about the design itself, before we test it against the code. First, it is an **impeccably specified RAG-with-governance pipeline** — the enterprise posture (residency, audit, deletion correctness, reproducibility) is genuinely well thought through. Second, and consistent with the Introduction, it is *still a retrieval pipeline*: the "Memory Store" holds versioned objects and vectors, the "Enrichment" step stops at entities/summaries/tags, and there is **no graph, no ontology, and no knowledge-construction layer** anywhere in the design. The design is the best version of layers 0–1; it does not reach the context-graph layers.
+This design is an **impeccably specified RAG-with-governance pipeline** — but, measured against *both* §3 and Product's EM-01–EM-18, it is *still a retrieval pipeline*. Its "Memory Store" holds versioned chunks; its "Enrichment" stops at tags; and it has **no knowledge graph (EM-05), no two-tier memory (EM-02), no hierarchical or composite context (EM-03/04), and none of the sovereignty theme (EM-08/09/10)**. The design is the best version of layers 0–1; it does not reach the context-graph layers — and now Product's own requirements, not just this analysis, say so.
 
 ## Grounding against the codebase ("as built")
 
-Mapping the designed functions onto what actually exists in the EM repository yields three categories: **Real** (implemented and substantive), **Partial** (present but weaker or conceptually different than designed), and **Aspirational** (described in the materials, not found in code).
+The sharpest test is not against the engineering slides but against **Product's eighteen requirements**: how much of each does today's codebase actually deliver? The matrix scores each as **Real** (fully delivered), **Partial** (a building block exists but narrower than required), or **Aspirational** (not found in code).
 
-| ID | Function | Status | Evidence in the codebase |
+| ID | Requirement | Status | What exists in the codebase |
 |---|---|---|---|
-| EM.1 | Construct Chat ingestion | ◐ Partial | Generic document/record ingestion exists; no chat-specific connector |
-| EM.2 | Internal API ingestion | ● Real | `POST /v1/ingestions`, `ingestion_service`, `batch_ingestion_service` |
-| EM.3 | Project Context ingestion | ● Real | `project_service`, project-scoped collections (`_PR_######_##`) |
-| EM.4 | External Connectors | ○ Aspirational | No SharePoint/Drive/Jira connectors found (0 references) |
-| EM.5 | Connector Service | ○ Aspirational | No connector/pull-push-sync service in code |
-| EM.6 | Normalization (parse·dedupe·clean) | ● Real | Rich parser set (PDF/XLSX/PPTX/HTML/BPMN/OCR/vision), `HybridDeduplicator`, normalization across ~15 modules |
-| EM.7 | Identity & ACL | ◐ Partial | Auth shim + token claims + `tenant_id` resolve identity; **no ACL-based retrieval filtering** (`access_control`/`permission` = 0) |
-| EM.8 | PII & Policy (pre) | ○ Aspirational | No PII/redaction/classification (0 references) |
-| EM.9 | Enrichment (entities·summaries·tags) | ◐ Partial | Summarization + `topic_modelers`; an **ARC** subsystem does entity-aware retrieval — but over *pre-curated* companion data/assets, **not entity extraction into a graph** |
-| EM.10 | Embedding (chunk·vectorize) | ● Real | `litellm_embedding`, 11 chunker strategies, `chunker_factory` |
-| EM.11 | Model Version Tagging | ● Real | `embedding_model_id` in tenant config; version components in retrieval cache key |
-| EM.12 | DLQ & Retry | ● Real | `kafka_adapter`, `kafka_consumer_service` with dead-letter handling |
-| EM.13 | Memory Store (memory objects) | ◐ Partial | A store with **versioning** exists (`document_version_service`, `is_latest`), but it models **document ingestions + chunks**, not "memory objects" (facts/decisions/templates). No `memory_object`/`memory_store` in code |
-| EM.14 | Retrieval API | ● Real | `retrieval_service`, Milvus semantic + BM25 hybrid, LLM rerank, pagination |
-| EM.15 | Prompt Library | ○ Aspirational | No versioned prompt-asset library; only inline LLM prompt strings |
-| EM.16 | Vector Cache | ● Real | `redis_cache_service`, cache metrics, tenant-scoped cache keys |
-| EM.17 | PII & Policy (query) | ○ Aspirational | No read-time PII filtering (0 references) |
-| EM.18 | Governance & Audit (lineage/evidence) | ○ Aspirational | No audit subsystem, no lineage/provenance (0 references) |
-| EM.19–21 | Consumers (Canvas, IH Context Builder, Tools Pod) | ▷ External | These live in other RIAI modules; EM exposes the retrieval API they would call |
-| EM.22 | Tenant + Residency | ◐ Partial | Tenant isolation is **real but weak**: dynamic per-tenant Postgres tables and Milvus **collection-name convention** (not native partitions/RBAC; no Postgres RLS). **Residency** is only AWS-region config, not data-residency fencing |
-| EM.23 | Auditability | ○ Aspirational | No structured audit events (0 references) |
-| EM.24 | Deletion + Compliance | ◐ Partial | `purge_service`, `purge_runner`, `purge_configs` exist; cross-store propagation guarantees and right-to-forget *evidence* not verifiable in code |
-| EM.25 | Reproducibility | ◐ Partial | Memory/document version + embedding model + index version are tracked; **prompt versioning absent** (depends on EM.15) |
+| EM-01 | Flexible Source Integration | ◐ Partial | Internal vectorised ingestion is solid; **no MCP / external-vector-store federation** |
+| EM-02 | Two-Tier Memory (STM/LTM) | ◐ Partial | A versioned, LTM-like store exists (`document_version_service`, `is_latest`); **no short-term/session tier**, and it models documents/chunks, not memory objects |
+| EM-03 | Hierarchical Context Scoping | ◐ Partial | Tenant + `classification_context` + project scoping exist; the **session/step/workstream/journey levels are absent** |
+| EM-04 | Composite Context | ○ Aspirational | No assembly of chat history + in-session generated content; ingestion is document-centric |
+| EM-05 | Knowledge Graph + context graph | ○ Aspirational | **No graph of any kind** — the headline gap; ARC offers entity-aware retrieval over *pre-curated* data, not a KG |
+| EM-06 | Multimodal Retrieval & Rendering | ◐ Partial | Rich parsers (PDF/XLSX/PPTX/HTML/BPMN/OCR/vision) extract multimodal input; **modality-appropriate rendering back** to the user is not evidenced |
+| EM-07 | Multilingual Support | ◐ Partial | `language` is part of per-tenant table naming; **cross-lingual retrieval / language-appropriate embedding / query translation** not evidenced |
+| EM-08 | Source-Level RBAC End to End | ○ Aspirational | No ACL-filtered retrieval (`access_control`/`permission` = 0); source RBAC not honoured at query time |
+| EM-09 | Consent, Residency & Right-to-Erasure | ○ Aspirational | No consent gating; residency is only AWS-region config; `purge_*` exists but cross-store erasure propagation is unverified |
+| EM-10 | Content Safety Filtering | ○ Aspirational | No content-safety gate on retrieval |
+| EM-11 | Source Prioritisation & Ranking | ◐ Partial | LLM rerank + `retrieval_multiplication_factor` exist; **multi-source trust ranking + deterministic token-budget pruning** not evidenced |
+| EM-12 | Sub-Question / Parallel Retrieval | ◐ Partial | The retrieval endpoint is stateless and returns self-contained, rankable chunks (a building block); **no explicit sub-question decomposition support** |
+| EM-13 | Graceful Degradation | ○ Aspirational | Single internal source today; no multi-source fallback or availability reporting |
+| EM-14 | Full Source Traceability | ◐ Partial | Chunk results carry `source_id`/document refs; **page/section, confidence, navigation, and chat/generated origin** not fully present |
+| EM-15 | Immutable Response History | ○ Aspirational | Redis caches results, but there is no immutable capture of the exact chunks/versions used at generation time |
+| EM-16 | Knowledge Quality Feedback Loop | ○ Aspirational | No flag/feedback mechanism; no "improve" path |
+| EM-17 | Audit Trail for Source Access | ○ Aspirational | No structured audit events (0 references) |
+| EM-18 | Operational Observability | ◐ Partial | Cache-metrics endpoints exist; **ingestion throughput/backlog, retrieval latency/relevance, store utilisation, embedding cost, anomaly detection** are not |
 
-**Verdict.** The **retrieval core is real and competent** — ingestion, parsing, dedup, chunking, embedding, vector + hybrid search, rerank, caching, multi-tenant table/collection scoping, versioning, and Kafka-based async ingestion with DLQ are all genuinely implemented. But the **governance and compliance posture is largely aspirational** — the materials promise PII handling, ACL-filtered retrieval, residency fencing, audit, lineage, and right-to-forget evidence, and almost none of it exists in code. The **isolation that does exist is convention-based and weak**, consistent with the known concern about Milvus tenant isolation. And the most strategically important pieces — anything resembling a **graph, an ontology, or knowledge construction** — are absent by design, not merely unbuilt. EM today is the lower half of its own designed pipeline, with the enterprise-posture upper half still on the slide.
+**Verdict — measured against Product's own requirements, not one of the eighteen is fully delivered today.** Nine are **Partial** — and tellingly, they are all facets of the **vector-RAG core** EM already does well (ingestion, multimodal extraction, ranking/rerank, stateless retrieval, basic scoping, cache metrics). The other nine are **Aspirational** — and they cluster precisely where the platform's value lives: the **knowledge/context graph** (EM-05), **composite/hierarchical context** (EM-04, and the upper levels of EM-03), the **entire data-sovereignty theme** (EM-08/09/10), and the **accountability layer** (EM-15/16/17). EM today is a competent retrieval core sitting beneath a requirements set whose hardest and most distinctive half does not yet exist in code.
 
 ## The target functional architecture (proposal)
 
 The designed architecture is the right *shape* for a governed RAG service and the wrong *altitude* for an Enterprise Memory. Re-anchoring on the Introduction — the memory-platform capabilities, the vector → knowledge-graph → context-graph yardstick, and the storage-abstraction goal — the target functional architecture reorganizes EM around **memory and knowledge**, not around a retrieval pipeline. It is best expressed as functional **domains** rather than a single left-to-right lane, because several of them are cross-cutting and bidirectional (agents both read from and write to memory).
 
-**1. Unified Ingestion & Connectors.** Both **batch** (documents, artifacts — EM's current strength) *and* **stream** (the conversation/event/decision feed that layers 2–3 of the context graph require). Real connectors (EM.4/EM.5) and ingest-time policy (EM.7/EM.8) become genuine, not aspirational. *Reuses:* the parser/chunker/dedup/embedding core largely as-is.
+Every one of Product's eighteen requirements lands in one of these ten domains (the requirement IDs each domain carries are noted inline).
 
-**2. Knowledge Construction.** The decisive new domain and the one entirely missing today: entity & relationship **extraction into a knowledge graph**, **ontology mapping** to ground that graph in a governed schema, and capture of **events, decisions, and lineage** to raise the knowledge graph to a **context graph** (what happened, why, and how processes unfold). This is where "Enrichment" (EM.9) is promoted from tagging to knowledge-building.
+**1. Unified Ingestion & Connectors** — *EM-01, EM-06, EM-07.* Both **batch** (documents, artifacts — EM's current strength) *and* **stream** (the conversation/event feed the context graph needs); internal vectorised collections **and** external stores federated via **MCP**, both first-class (EM-01); multimodal ingestion/parsing/rendering (EM-06) and multilingual, cross-lingual handling (EM-07). *Reuses:* the parser/chunker/dedup/embedding core largely as-is.
 
-**3. Multi-Store Persistence Abstraction.** A single contract over **vector + graph + relational** stores so that callers never choose or even know the backend. This is the architectural embodiment of the Introduction's storage-abstraction goal, and it is what lets every RIAI module delegate persistence to EM.
+**2. Knowledge Construction** — *EM-05.* The decisive net-new domain: entity & relationship **extraction into a persistent knowledge graph** under tenant-governed ontologies, a **session-scoped context graph**, and capture of **events, decisions, and lineage** to raise the KG to a **context graph**. This is Product's EM-05 — promoting "enrichment" from tagging to knowledge-building.
 
-**4. Memory Lifecycle.** A real lifecycle — store, recall, **enrich/improve**, forget — over first-class **memory objects** (promoting EM.13 from documents/chunks), with **session memory** that consolidates into long-term memory. This replaces "stateless retrieval" with "stateful memory."
+**3. Multi-Store Persistence Abstraction.** A single contract over **vector + graph + relational** stores so callers never choose or even know the backend — the substrate EM-05 (graph + vector) and EM-02 (tiered memory) ride on, and the embodiment of the Introduction's storage-abstraction goal.
 
-**5. Context Curation & Personalization.** Assembling the *right* context per request (not just the most similar chunks), and tailoring recall to user/group/agent over time — the capabilities named in the Introduction that have no home in the current design.
+**4. Memory Lifecycle** — *EM-02, EM-16.* Genuine **two-tier short-term / long-term memory** (EM-02) over first-class memory objects, with store / recall / **improve** / forget; the knowledge-quality feedback loop (EM-16) drives improvement. Replaces "stateless retrieval" with "stateful memory."
 
-**6. Retrieval & Reasoning Plane.** Recall **auto-routed** across vector similarity, graph traversal, and hybrid strategies — superseding the vector-only Retrieval API (EM.14) while keeping its rerank, caching, and reproducibility (EM.11/EM.25) intact.
+**5. Context Curation & Personalization** — *EM-03, EM-04.* **Hierarchical context scoping** (session → step → workstream → journey → project → tenant; EM-03) and **composite context** assembly across knowledge, chat history, and in-session generated content (EM-04), plus personalization over time — assembling the *right* context, not just the most similar chunks.
 
-**7. Governance, Isolation & Evidence.** The designed enterprise posture (EM.22–EM.24) made **real and enforceable**: strong tenant/residency isolation (beyond naming conventions), policy/ACL enforcement on read and write, audit, lineage, and right-to-forget evidence — now spanning graph and relational stores too, not just vectors.
+**6. Retrieval & Reasoning Plane** — *EM-11, EM-12, EM-13.* Recall **auto-routed** across vector, graph, and hybrid strategies, with **source prioritisation and token-budget ranking** (EM-11), **sub-question / parallel retrieval** returning self-contained rankable results (EM-12), and **graceful degradation** when sources are unavailable (EM-13).
 
-**8. Agent Interface / SDK.** A single, clean, well-documented entry point (today there is none) through which agents `remember` and `recall` without touching storage details — the friendly surface a memory platform lives or dies by.
+**7. Agent Interface / SDK.** A single, clean, well-documented REST + SDK entry point (today there is none) through which modules and agents `remember` and `recall` without touching storage details — the surface a memory platform lives or dies by.
 
-**9. Evaluation & Knowledge Quality.** Continuous evaluation that what EM holds is *useful and correct* — well-formed graphs, respected ontologies, intact storage abstraction — the testing revamp from the Introduction, made a standing functional capability rather than a one-off QA pass.
+**8. Evaluation & Knowledge Quality** — *EM-16.* Continuous evaluation that what EM holds is *useful and correct* — well-formed graphs, respected ontologies, intact storage abstraction — with the knowledge-quality feedback loop as a standing capability, not a one-off QA pass.
 
-Cross-cutting all nine, per the Introduction's fourth revamp, is an **architecture-guided SDLC**: the principles (layering, the storage-abstraction contract, isolation rules) codified so that humans review against them and agents build by them.
+**9. Observability & Accountability** — *EM-14, EM-15, EM-17, EM-18.* **Full source traceability** on every response (collection → document → section, with confidence; EM-14), **immutable response history** capturing the exact chunks/versions used (EM-15), an **immutable audit trail** of every retrieval and suppression (EM-17), and **operational observability** of throughput, latency, utilisation, cost, and anomalous access (EM-18).
 
-Mapping the target back to the designed functions makes the path concrete: domains **1, 4, 6** *reuse and re-frame* EM's real assets (EM.1–3, EM.6, EM.10–14, EM.16); domain **7** *hardens* what is partial today (EM.7, EM.22–25); and domains **2, 3, 5, 8, 9** are *net-new* — and they are exactly the layers that separate a retrieval service from an Enterprise Memory. The remainder of this analysis develops the technical architecture, application architecture, testing, and SDLC needed to build them.
+**10. Data Sovereignty & Governance** *(net-new, first-class)* — *EM-08, EM-09, EM-10.* The theme the engineering design barely touched and Product now mandates: **source-level RBAC preserved end to end** so a user never receives content they cannot access at source (EM-08); **consent, data residency, and right-to-erasure** with region-isolated stores and cross-store erasure propagation (EM-09); **content-safety filtering** on retrieval (EM-10); and strong tenant/residency isolation that no longer rests on naming conventions.
+
+Cross-cutting all ten, per the Introduction's fourth revamp, is an **architecture-guided SDLC**: the principles (layering, the storage-abstraction contract, isolation rules) codified so that humans review against them and agents build by them.
+
+The mapping makes the path concrete and traceable to Product's requirements. Domains **1, 6** *re-frame and extend* what EM does **Partially** today (ingestion, ranking, stateless retrieval — EM-01/06/07/11/12). Domains **2, 4, 5, 9, 10** are the **Aspirational** half made real — knowledge construction (EM-05), two-tier memory (EM-02), hierarchical and composite context (EM-03/04), accountability (EM-14/15/17/18), and data sovereignty (EM-08/09/10). Domains **3, 7, 8** are the connective architecture (storage abstraction, agent surface, evaluation) that lets the rest hold together. That set — not better document search — is what separates a retrieval service from the Enterprise Memory Product requires. The remainder of this analysis develops the technical architecture, application architecture, testing, and SDLC needed to build it.
 
 ---
 
@@ -265,6 +249,16 @@ Where the Functional Architecture asked *what* EM does, this part asks *how it i
 EM today is a **single FastAPI service** backed by a conventional polyglot persistence stack. The technology choices are individually sound and modern, but two characteristics define the architecture: it is a **monolith at the API layer** (as noted in the Introduction), and its **storage engines are hardwired into the application** rather than sitting behind a swappable boundary.
 
 **Stack at a glance:** Python 3.11+ · FastAPI · Uvicorn · Pydantic; PostgreSQL + pgvector, Milvus (with etcd + MinIO internals), MinIO object storage, Redis; Kafka (Confluent) for events + FastAPI background tasks for async jobs; LiteLLM proxy to AWS Bedrock / Cohere embeddings, with sentence-transformers, tiktoken, scikit-learn; PyMuPDF / python-pptx / openpyxl / BeautifulSoup / pdf2image / pytesseract for parsing; JWT + Keycloak for auth; Docker / Kubernetes / uv / Nx for platform; pytest / ruff / mypy for quality.
+
+> **⚖️ License risk — three dependencies fall under copyleft / source-available licenses that are red flags under Accenture's OSS policy** (the same policy that excluded FalkorDB for SSPL — see the graph-backend note). These must be reviewed before any production or client delivery:
+>
+> | Dependency | Role | License | Concern | Clean swap |
+> |---|---|---|---|---|
+> | **PyMuPDF** (`fitz`) | PDF parsing | **AGPL-3.0** or paid commercial (Artifex) | AGPL network-copyleft can compel source disclosure of the whole service; commercial license is a per-product cost | `pypdf` / `pdfplumber` / `pdfminer.six` (MIT/BSD); or buy the Artifex commercial license |
+> | **MinIO** | Object storage | **AGPL-3.0** (since 2021) | Same AGPL network-copyleft exposure | On AWS, use **S3** directly (MinIO is largely a self-host/dev S3 stand-in); any S3-compatible store behind the adapter |
+> | **Redis** | Cache / short-term store | **RSALv2 / SSPLv1 / AGPLv3** (tri-licensed since Redis 8, 2025) | **SSPL is the exact license that excluded FalkorDB**; AGPL is also flagged | **Valkey** (BSD, the Linux Foundation fork created for this reason) — drop-in; or AWS ElastiCache / MemoryDB |
+>
+> All three sit at the **infrastructure layer** and each has a license-clean replacement, so the risk is contained *provided* the integration-centric target architecture (which puts storage and parsing behind adapters) is adopted — the swap is then a configuration change, not a rewrite. Note also that `pdf2image` shells out to **poppler** (GPL); invoking it as a separate binary is generally lower-risk than linking, but it is worth confirming in the same review.
 
 ```mermaid
 flowchart TB
@@ -325,6 +319,10 @@ flowchart TB
 
 The picture matches the as-built findings from the Functional Architecture part: a competent **vector-RAG runtime** (parse → chunk → embed → store → hybrid-search → rerank → answer, with Kafka async ingestion and Redis caching) and **no graph, no ontology, no knowledge-construction tier**. Critically for what follows, **Milvus and PostgreSQL are not abstracted** — adapters exist, but the application is written *to* these engines. Swapping a store, or porting to a different cloud's managed equivalents, is a code change, not a configuration change.
 
+For the concrete deployment view, the detailed **AWS L0 architecture** below shows how this runs in practice: EM on **Amazon EKS** (namespace `enterprise-memory` = the app + purge CronJob only), with shared platform services each in **their own namespace** (LiteLLM, Milvus, MinIO, Redis, Kafka, Keycloak, OPA, KEDA), **Aurora PostgreSQL (RDS)** in dedicated DB subnets, S3-backed Milvus/MinIO, and LiteLLM → **Amazon Bedrock**.
+
+![Enterprise Memory — Detailed AWS Architecture (L0)](../diagrams/EM_AWS_L0_architecture.png)
+
 ## Target technical architecture (integration-centric Knowledge Layer)
 
 The target inverts the relationship between the platform and its infrastructure. **Enterprise Memory becomes the core of RIAI's Knowledge Layer** — a set of capability blocks that *are* the product — while **every technical underpinning (databases, data sources, models, frameworks) becomes a swappable integration** behind an adapter boundary, not a load-bearing part of the platform.
@@ -342,18 +340,18 @@ flowchart TB
     S5[Data warehouse: Databricks · BigQuery]
   end
 
-  subgraph CORE[Enterprise Memory — Knowledge Layer Core]
+  subgraph CORE[Enterprise Memory — Knowledge Layer Core — capability domains]
     direction TB
-    K1[Knowledge Construction<br/>entities · relations · ontology · context graph]
-    K2[Memory Lifecycle<br/>remember · recall · improve · forget]
-    K3[Context Curation]
-    K4[Personalization]
-    K5[Ontology Mapper]
-    K6[Custom Data Model]
-    K7[Session Management]
-    K8[Agentic Isolation]
-    K9[Retrieval and Reasoning<br/>auto-routed]
-    K10[Governance · Evidence · Eval]
+    K1[Unified Ingestion and Connectors<br/>batch + stream · multimodal · multilingual]
+    K2[Knowledge Construction<br/>entities · relations · ontology]
+    K3[Context Graph<br/>events · decisions · lineage · process]
+    K4[Multi-Store Persistence Abstraction]
+    K5[Memory Lifecycle<br/>two-tier STM/LTM · improve · forget]
+    K6[Context Curation and Personalization<br/>hierarchical + composite context]
+    K7[Retrieval and Reasoning<br/>auto-routed vector / graph / hybrid]
+    K8[Evaluation and Knowledge Quality]
+    K9[Observability and Accountability<br/>traceability · audit · metrics]
+    K10[Data Sovereignty and Governance<br/>RBAC · consent · residency · safety]
   end
 
   SDK[[Agent Interface / SDK<br/>remember · recall]]
@@ -380,8 +378,8 @@ flowchart TB
   end
 
   SRC --> CORE
-  CORE --> SDK --> CONSUM
-  CONSUM -. write-back .-> SDK
+  CONSUM -->|remember / recall| SDK
+  SDK --> CORE
   CORE --> PERSIST
   CORE --> MODELS
 ```
@@ -390,7 +388,11 @@ The capability blocks map directly to the nine functional domains and the Introd
 
 ## A tactical path: stand on an existing knowledge engine
 
-Building the entire target core from scratch in the R1 window is not realistic — the net-new domains (knowledge construction, ontology mapping, auto-routed recall, memory lifecycle) are exactly the hardest. There is, however, a mature-enough **open-source knowledge engine** whose architecture is *already* the integration-centric model described above: a central knowledge engine exposing Context Curation, Personalization, Ontology Mapper, Custom Data Model, Memory Management, Session Management, Agentic Isolation, and Tool Management, sitting over pluggable vector databases, graph databases, and model providers. Its functional architecture is, in effect, the same one this analysis proposes for EM — which makes it a natural tactical starting point rather than a detour.
+Building the entire target core from scratch in the R1 window is not realistic — the net-new domains (knowledge construction, ontology mapping, auto-routed recall, memory lifecycle) are exactly the hardest. There is, however, a mature-enough **open-source knowledge engine — [Cognee](https://github.com/topoteretes/cognee)** (Apache-2.0) whose architecture is *already* the integration-centric model described above: a central knowledge engine exposing Context Curation, Personalization, Ontology Mapper, Custom Data Model, Memory Management, Session Management, Agentic Isolation, and Tool Management, sitting over pluggable vector databases, graph databases, and model providers. Its functional architecture is, in effect, the same one this analysis proposes for EM — which makes it a natural tactical starting point rather than a detour.
+
+The parallel is hard to miss. Set side by side, **Cognee's own technical architecture is, almost block for block, the integration-centric Knowledge Layer proposed in the target architecture above** — a central knowledge engine of capability blocks, over swappable data sources, vector databases, graph databases, and model providers. Cognee's own materials even note the equivalence to Enterprise Memory's intended shape.
+
+![Cognee technical architecture — a central knowledge engine (Context Curation, Personalization, Ontology Mapper, Custom Data Model, Memory/Session Management, Agentic Isolation, Tool Management) over swappable data warehouse/ingestion, vector DBs, models, and graph DBs. The same integration-centric shape as the proposed EM target architecture.](../../input/pics_and_slides/011_COGNEE_Tech_arch.png)
 
 **What it gives us (maps to 6 of 7 UMP requirements — "GraphRAG out of the box"):**
 
