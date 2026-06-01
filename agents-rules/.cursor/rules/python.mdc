@@ -1,0 +1,7 @@
+---
+description: Python-specific linting, typing, async, testing, and idiom rules.
+globs: ["**/*.py", "**/pyproject.toml", "**/requirements*.txt"]
+alwaysApply: false
+---
+
+For Python files, apply all rules defined in `rules/python.md`.

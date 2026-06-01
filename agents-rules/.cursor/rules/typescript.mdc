@@ -1,0 +1,7 @@
+---
+description: TypeScript and JavaScript linting, strict typing, testing, and security rules.
+globs: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/tsconfig*.json"]
+alwaysApply: false
+---
+
+For TypeScript/JavaScript files, apply all rules defined in `rules/typescript.md`.

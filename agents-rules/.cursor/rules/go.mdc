@@ -1,0 +1,7 @@
+---
+description: Go-specific error handling, goroutines, interfaces, golangci-lint, gosec, and testing rules.
+globs: ["**/*.go", "**/go.mod"]
+alwaysApply: false
+---
+
+For Go files, apply all rules defined in `rules/go.md`.

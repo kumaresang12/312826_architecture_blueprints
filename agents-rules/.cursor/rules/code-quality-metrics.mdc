@@ -1,0 +1,7 @@
+---
+description: Full quality toolchain — static analysis, complexity, security SAST, coverage, duplication; Makefile targets, CI/CD, pre-commit hooks for all languages.
+alwaysApply: false
+globs: ["**/Makefile", "**/.pre-commit-config.yaml", "**/.github/workflows/*.yml", "**/pom.xml", "**/package.json", "**/Cargo.toml", "**/go.mod", "**/pyproject.toml"]
+---
+
+Apply all quality toolchain rules defined in `rules/code-quality-metrics.md`.

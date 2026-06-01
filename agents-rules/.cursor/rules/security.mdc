@@ -1,0 +1,6 @@
+---
+description: Security rules — OWASP Top 10 mapping, input validation, injection, auth, secrets, and dependencies.
+alwaysApply: true
+---
+
+Apply all rules defined in `rules/security.md`.

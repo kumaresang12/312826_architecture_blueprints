@@ -1,0 +1,6 @@
+---
+description: Code quality thresholds, naming, documentation, and static analysis requirements.
+alwaysApply: true
+---
+
+Apply all rules defined in `rules/code-quality.md`.

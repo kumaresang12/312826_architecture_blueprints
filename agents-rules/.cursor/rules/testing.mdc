@@ -1,0 +1,6 @@
+---
+description: Testing standards — structure, coverage, frameworks, and what must always be tested.
+alwaysApply: true
+---
+
+Apply all rules defined in `rules/testing.md`.

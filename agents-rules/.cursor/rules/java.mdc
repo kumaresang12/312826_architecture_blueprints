@@ -1,0 +1,7 @@
+---
+description: Java-specific DI, error handling, JUnit 5, Testcontainers, SpotBugs, and Checkstyle rules.
+globs: ["**/*.java", "**/pom.xml", "**/build.gradle", "**/build.gradle.kts"]
+alwaysApply: false
+---
+
+For Java files, apply all rules defined in `rules/java.md`.

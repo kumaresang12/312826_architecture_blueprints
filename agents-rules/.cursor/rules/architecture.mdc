@@ -1,0 +1,6 @@
+---
+description: Architecture layering, dependency injection, configuration, error handling, and async rules.
+alwaysApply: true
+---
+
+Apply all rules defined in `rules/architecture.md`.

@@ -1,0 +1,7 @@
+---
+description: Rust-specific clippy lints, error handling, async, unsafe, and testing rules.
+globs: ["**/*.rs", "**/Cargo.toml"]
+alwaysApply: false
+---
+
+For Rust files, apply all rules defined in `rules/rust.md`.
