@@ -44,9 +44,7 @@ jobs:
           private-key: ${{ secrets.CHECKMARX_APP_PRIVATE_KEY }}
           owner: Accenture-NEU
           repositories: |          
-            312826_Canvas
-            312826_Tools            
-            312826_Enterprise-Memory
+            312826_Canvas          
             
 
       - name: Clone repos
@@ -58,9 +56,7 @@ jobs:
 
             mkdir repos
             
-            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Canvas" "repos/312826_Canvas"
-            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Tools" "repos/312826_Tools"            
-            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Enterprise-Memory" "repos/312826_Enterprise-Memory"           
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Canvas" "repos/312826_Canvas"                       
 
       - name: Create zip package
         run: |
