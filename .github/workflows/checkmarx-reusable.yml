@@ -55,6 +55,9 @@ jobs:
             echo "GH_APP_TOKEN length: ${#GH_APP_TOKEN}"
 
             mkdir repos
+
+            git ls-remote https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Canvas
+            git ls-remote https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Enterprise-Memory
             
             git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Canvas" "repos/312826_Canvas"          
             
