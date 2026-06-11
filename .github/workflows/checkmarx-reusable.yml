@@ -56,9 +56,8 @@ jobs:
 
             mkdir repos
             
-            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Canvas" "repos/312826_Canvas"            
-            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Construct_VSCode" "repos/312826_Construct_VSCode"
-            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Integration-Hub" "repos/312826_Integration-Hub"
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Canvas" "repos/312826_Canvas"          
+            
 
       - name: Create zip package
         run: |
