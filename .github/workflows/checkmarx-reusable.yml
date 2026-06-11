@@ -1,0 +1,90 @@
+name: Checkmarx SAST Scan
+
+on:
+  workflow_call:
+    inputs:
+      project_name:
+        required: true
+        type: string
+    secrets:
+      CHECKMARX_URL:
+        required: true
+      CHECKMARX_USER:
+        required: true
+      CHECKMARX_PASSWORD:
+        required: true
+      CHECKMARX_PAT:
+        required: true
+      CHECKMARX_APP_ID:
+        required: true
+      CHECKMARX_APP_PRIVATE_KEY:
+        required: true
+
+jobs:
+  checkmarx_scan:
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # - name: Debug CHECKMARX_PAT
+      #   shell: bash
+      #   env:
+      #     CHECKMARX_PAT: ${{ secrets.CHECKMARX_PAT }}
+      #   run: |
+      #     echo "CHECKMARX_PAT length: ${#CHECKMARX_PAT}"
+
+      - name: Create installation token (GitHub App)
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.CHECKMARX_APP_ID }}
+          private-key: ${{ secrets.CHECKMARX_APP_PRIVATE_KEY }}
+          owner: Accenture-NEU
+          repositories: |          
+            312826_Canvas          
+            
+
+      - name: Clone repos
+        env:
+          GH_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+            set -euo pipefail
+            echo "GH_APP_TOKEN length: ${#GH_APP_TOKEN}"
+
+            mkdir repos
+            
+            git clone "https://x-access-token:${GH_APP_TOKEN}@github.com/Accenture-NEU/312826_Canvas" "repos/312826_Canvas"            
+
+      - name: Create zip package
+        run: |
+            zip -r source.zip repos \
+            -x "*.git*"                   
+      
+      - name: Verify zip
+        run: |
+             ls -lh source.zip 
+
+
+      - name: Checkmarx CxFlow Action
+        uses: checkmarx-ts/checkmarx-cxflow-github-action@v1.4 #Github Action version
+        with:
+            project: "First-Test-Scan" 
+            team: CxServer
+            checkmarx_url: ${{ vars.CHECKMARX_URL }}
+            checkmarx_username: ${{ vars.CHECKMARX_USER }} 
+            checkmarx_password: ${{ secrets.CHECKMARX_PASSWORD }} 
+            checkmarx_client_secret: ${{ vars.CHECKMARX_CLIENT_SECRET }}
+            github_token: ${{ secrets.GITHUB_TOKEN }}
+            incremental: false #disable incremental scan 
+            break_build: false
+            scanners: sast
+            bug_tracker: Sarif
+            params: --file=source.zip --namespace=${{ github.repository_owner }} --checkmarx.settings-override=true --repo-name=${{ github.event.repository.name }} --branch=${{ github.ref_name }} --cx-flow.filterSeverity --cx-flow.filterCategory  --checkmarx.disable-clubbing=true
+
+      - name: Upload SARIF file
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: cx.sarif
