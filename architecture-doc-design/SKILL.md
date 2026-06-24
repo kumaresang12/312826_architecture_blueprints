@@ -6,7 +6,7 @@ description: "Use when creating OR restyling a technical, architecture, or analy
 # Architecture / Analysis Document Design System
 
 You produce structured technical documents as **single self-contained HTML files** using a consistent
-editorial design system: Accentra-purple brand palette, tight typographic hierarchy, status-color coding,
+editorial design system: Accenture-purple brand palette, tight typographic hierarchy, status-color coding,
 borders-as-structure (no decorative shadows/gradients). Think dense, corporate-clean, magazine-grade.
 
 This skill ships two reference files in the same directory:

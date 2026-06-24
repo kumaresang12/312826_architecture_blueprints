@@ -1,5 +1,5 @@
 # HTML Document Style Guide
-> A design system for structured technical/analytical documents. Dense, editorial, corporate-clean. Accentra-purple brand palette with a strict typographic hierarchy.
+> A design system for structured technical/analytical documents. Dense, editorial, corporate-clean. Accenture-purple brand palette with a strict typographic hierarchy.
 
 ---
 
