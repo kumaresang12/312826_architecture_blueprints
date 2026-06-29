@@ -89,7 +89,7 @@ USER root
 ARG PIP_INDEX_URL=https://pypi.org/simple/
 
 # Install development dependencies
-RUN pip install --index-url "${PIP_INDEX_URL}" pytest pytest-cov pytest-asyncio httpx ruff mypy
+RUN pip install --index-url "${PIP_INDEX_URL}" --extra-index-url https://pypi.org/simple pytest pytest-cov pytest-asyncio httpx ruff mypy
 
 # Switch back to non-root user
 USER appuser
