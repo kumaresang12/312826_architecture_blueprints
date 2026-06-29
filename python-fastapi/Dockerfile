@@ -14,18 +14,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
+# Setup pypi index URL for private package repositories
+ARG PIP_INDEX_URL
 
-    
 # Create virtual environment
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
+
 
 # Install dependencies
 WORKDIR /build
 COPY pyproject.toml ./
 COPY src/ ./src/
-RUN pip install --upgrade pip setuptools wheel && \
-    pip install .
+RUN pip install --index-url "${PIP_INDEX_URL}" --upgrade pip setuptools wheel && \
+    pip install --index-url "${PIP_INDEX_URL}" .
 
 # =============================================================================
 # Production stage - Runtime image
@@ -84,7 +86,7 @@ FROM production AS development
 USER root
 
 # Install development dependencies
-RUN pip install pytest pytest-cov pytest-asyncio httpx ruff mypy
+RUN pip install --index-url "${PIP_INDEX_URL}" pytest pytest-cov pytest-asyncio httpx ruff mypy
 
 # Switch back to non-root user
 USER appuser
