@@ -14,8 +14,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Setup pypi index URL for private package repositories
-ARG PIP_INDEX_URL
+# Setup pypi index URL for private package repositories (defaults to PyPI for local builds)
+ARG PIP_INDEX_URL=https://pypi.org/simple/
 
 # Create virtual environment
 RUN python -m venv /opt/venv
@@ -84,6 +84,9 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--worker
 FROM production AS development
 
 USER root
+
+# Re-declare ARG for this stage (ARGs are stage-scoped in multi-stage builds)
+ARG PIP_INDEX_URL=https://pypi.org/simple/
 
 # Install development dependencies
 RUN pip install --index-url "${PIP_INDEX_URL}" pytest pytest-cov pytest-asyncio httpx ruff mypy
