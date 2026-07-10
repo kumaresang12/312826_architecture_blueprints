@@ -5,6 +5,8 @@ namespace: golden-fastapi
 
 resources:
   - namespace.yaml
+  - serviceaccount.yaml
+  - secretproviderclass.yaml
   - configmap.yaml
   - deployment.yaml
   - service.yaml
