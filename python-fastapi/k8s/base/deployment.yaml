@@ -30,6 +30,12 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8000"
         prometheus.io/path: "/metrics"
+        # Stakater Reloader: auto-restart pod when secrets change
+        # Requires Reloader to be installed in the cluster (enable_reloader=true in foundation)
+        # Options:
+        #   reloader.stakater.com/auto: "true"                        # Watch ALL ConfigMaps/Secrets used by this pod
+        #   secret.reloader.stakater.com/reload: "golden-fastapi-secrets"  # Watch specific secret(s)
+        secret.reloader.stakater.com/reload: "golden-fastapi-secrets"
     spec:
       serviceAccountName: golden-fastapi-template
       securityContext:
