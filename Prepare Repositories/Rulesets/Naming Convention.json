@@ -21,7 +21,7 @@
       "type": "branch_name_pattern",
       "parameters": {
         "operator": "regex",
-        "pattern": "^(feat|fix|hotfix)\\/RIAI-\\d+-[A-Za-z0-9-]+$|^releases\\/RIAI-[A-Za-z0-9._-]+$",
+        "pattern": "^(feat|fix|hotfix)\\/(RIAI|riai)-\\d+-[A-Za-z0-9-]+$|^releases\\/.+$",
         "negate": false,
         "name": ""
       }
