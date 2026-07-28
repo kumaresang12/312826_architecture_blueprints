@@ -32,7 +32,7 @@ spec:
               value: "true"
             - op: add
               path: /data/KEYCLOAK_URL
-              value: "https://keycloak.dev.riai.accenture.com/realms/riai"
+              value: "https://devops15.riai-le.accenture.com/keycloak"
             - op: add
               path: /data/REDIS_URL
               value: "redis://redis.svc.cluster.local:6379"
