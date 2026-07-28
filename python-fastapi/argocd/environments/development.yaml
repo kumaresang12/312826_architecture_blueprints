@@ -15,7 +15,7 @@ spec:
     kustomize:
       namespace: golden-fastapi
       images:
-        - "golden-fastapi-template=golden-fastapi-template:latest"
+        - "golden-fastapi-template=787673060237.dkr.ecr.eu-west-1.amazonaws.com/golden-fastapi-template:1df632ee68fbc76b0ad447feb012f997c65b2467"
       patches:
         - target:
             kind: ConfigMap
