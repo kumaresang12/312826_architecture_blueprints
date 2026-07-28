@@ -46,7 +46,7 @@ spec:
       
       # Image override - set by CI/CD or manually
       images:
-        - "golden-fastapi-template=golden-fastapi-template:latest"
+        - "golden-fastapi-template=787673060237.dkr.ecr.eu-west-1.amazonaws.com/golden-fastapi:v1.0.0"
       
       # Inline patches to inject environment values
       # This replaces the need for External Secrets or SSM
