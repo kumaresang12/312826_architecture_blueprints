@@ -6,7 +6,6 @@ namespace: golden-fastapi
 resources:
   - namespace.yaml
   - serviceaccount.yaml
-  - secretproviderclass.yaml
   - configmap.yaml
   - deployment.yaml
   - service.yaml
@@ -23,8 +22,7 @@ labels:
       app.kubernetes.io/managed-by: kustomize
     includeSelectors: true
 
-# Image configuration - will be updated by CI/CD pipeline
-# The 'name' field must match the image reference in deployment.yaml
+# Image configuration - updated by ArgoCD or CI/CD
 images:
   - name: golden-fastapi-template
     newName: golden-fastapi-template

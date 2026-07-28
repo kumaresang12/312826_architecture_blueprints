@@ -69,9 +69,10 @@ spec:
           envFrom:
             - configMapRef:
                 name: golden-fastapi-config
-            # Secrets synced from AWS Secrets Manager via CSI driver
+            # Optional: secrets created per-cluster
             - secretRef:
                 name: golden-fastapi-secrets
+                optional: true
           
           # Liveness probe - is the container running?
           livenessProbe:
@@ -124,21 +125,10 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
-            # CSI volume for secrets (required for sync to K8s Secret)
-            - name: secrets
-              mountPath: /mnt/secrets/app
-              readOnly: true
       
       volumes:
         - name: tmp
           emptyDir: {}
-        # Secrets Store CSI Driver volume
-        - name: secrets
-          csi:
-            driver: secrets-store.csi.k8s.io
-            readOnly: true
-            volumeAttributes:
-              secretProviderClass: golden-fastapi-secrets
       
       # Termination grace period for graceful shutdown
       terminationGracePeriodSeconds: 30

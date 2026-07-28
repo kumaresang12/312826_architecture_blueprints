@@ -1,0 +1,53 @@
+# Golden FastAPI - Production Environment
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: golden-fastapi
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Accenture-NEU/312826_architecture_blueprints.git
+    targetRevision: main  # Production uses main branch
+    path: python-fastapi/k8s/overlays/production
+    kustomize:
+      namespace: golden-fastapi
+      images:
+        - "golden-fastapi-template=golden-fastapi-template:latest"
+      patches:
+        - target:
+            kind: ConfigMap
+            name: golden-fastapi-config
+          patch: |-
+            - op: replace
+              path: /data/APP_ENVIRONMENT
+              value: "prod"
+            - op: replace
+              path: /data/APP_LOG_LEVEL
+              value: "INFO"
+            - op: replace
+              path: /data/APP_DEBUG
+              value: "false"
+            - op: add
+              path: /data/KEYCLOAK_URL
+              value: "https://keycloak.riai.accenture.com/realms/riai"
+            - op: add
+              path: /data/REDIS_URL
+              value: "redis://redis.svc.cluster.local:6379"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: golden-fastapi
+  # Manual sync for production - no automated section
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

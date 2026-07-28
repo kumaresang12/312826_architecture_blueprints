@@ -1,4 +1,4 @@
-# Performance deployment resource patch
+# Performance deployment patch - production-like resources
 apiVersion: apps/v1
 kind: Deployment
 metadata:

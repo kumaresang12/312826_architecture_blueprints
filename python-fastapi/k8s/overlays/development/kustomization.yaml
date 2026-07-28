@@ -1,9 +1,8 @@
 # Development Overlay
-# ====================
-# Standard development configuration
-
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+
+namespace: golden-fastapi
 
 resources:
   - ../../base
@@ -11,3 +10,6 @@ resources:
 patches:
   - path: deployment-patch.yaml
   - path: hpa-patch.yaml
+
+# Environment-specific values are injected via ArgoCD kustomize.patches
+# See argocd/environments/development.yaml

@@ -1,4 +1,4 @@
-# Sandbox deployment resource patch
+# Sandbox deployment patch - minimal resources
 apiVersion: apps/v1
 kind: Deployment
 metadata:

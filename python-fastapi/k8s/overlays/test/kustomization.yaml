@@ -1,9 +1,8 @@
-# Test Overlay
-# =============
-# Configuration for integration and acceptance testing
-
+# Test Overlay - for integration and acceptance testing
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+
+namespace: golden-fastapi
 
 resources:
   - ../../base

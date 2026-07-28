@@ -1,9 +1,8 @@
-# Performance Overlay
-# ====================
-# Production-like configuration for load and performance testing
-
+# Performance Overlay - production-like for load testing
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+
+namespace: golden-fastapi
 
 resources:
   - ../../base

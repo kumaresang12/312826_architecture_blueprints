@@ -3,27 +3,15 @@
 # =============================================================================
 # This ConfigMap defines environment variables for the application.
 #
-# PLACEHOLDER SUBSTITUTION:
-# Values using ${VARIABLE_NAME} syntax are placeholders that get substituted
-# at deployment time. The deploy workflow reads deploy/values.yaml to
-# determine where to fetch each value from:
-#   - ssm://   : AWS SSM Parameter Store (secrets, URLs)
-#   - secret://: GitHub Secrets (API keys, credentials)
-#   - var://   : GitHub Variables (configuration, supports ?default=value)
-#   - env://   : Workflow environment variables (ENVIRONMENT)
+# ARGOCD DEPLOYMENT:
+# Environment-specific values (APP_ENVIRONMENT, KEYCLOAK_URL, etc.) are
+# injected via ArgoCD's kustomize.patches feature. See argocd/environments/.
+#
+# CI/CD PIPELINE DEPLOYMENT:
+# Values can be substituted using envsubst with deploy/values.yaml.
 #
 # LOCAL DEVELOPMENT:
-# For local development, create a .env file with actual values and use:
-#   envsubst < k8s/configmap.yaml > k8s/configmap-local.yaml
-# Or use the localDefaults in deploy/values.yaml with docker-compose.
-#
-# ENVIRONMENT MAPPING:
-# The deploy workflow sets ENVIRONMENT from the environment config files:
-#   - sandbox/development → dev
-#   - test/performance → staging
-#   - production → prod
-#
-# See deploy/values.yaml for the placeholder registry.
+# Create a .env file and use: envsubst < k8s/base/configmap.yaml
 # =============================================================================
 apiVersion: v1
 kind: ConfigMap
@@ -34,11 +22,11 @@ metadata:
     app.kubernetes.io/name: golden-fastapi-template
     app.kubernetes.io/component: config
 data:
-  # Application configuration
+  # Application configuration (overridden by ArgoCD patches per environment)
   APP_SERVICE_NAME: "golden-fastapi-template"
-  APP_ENVIRONMENT: "${ENVIRONMENT}"   # Substituted: env://ENVIRONMENT (dev, staging, prod)
-  APP_LOG_LEVEL: "${LOG_LEVEL}"        # Substituted: var://LOG_LEVEL (default: INFO)
-  APP_DEBUG: "${APP_DEBUG}"            # Substituted: var://APP_DEBUG (default: false)
+  APP_ENVIRONMENT: "dev"
+  APP_LOG_LEVEL: "INFO"
+  APP_DEBUG: "false"
   
   # Server configuration
   APP_HOST: "0.0.0.0"
@@ -47,17 +35,9 @@ data:
   # Telemetry configuration
   APP_ENABLE_TRACING: "true"
   APP_ENABLE_METRICS: "true"
-  # Configure OTLP endpoint for your observability stack
-  # APP_OTLP_ENDPOINT: "http://otel-collector.observability.svc.cluster.local:4317"
   
   # OPA configuration
   APP_OPA_ENABLED: "false"
-  # APP_OPA_URL: "http://opa.opa-system.svc.cluster.local:8181"
-  # APP_OPA_POLICY_PATH: "/v1/data/authz/allow"
-
-  KEYCLOAK_URL: "${KEYCLOAK_URL}"     # Substituted: ssm:///riai/keycloak/external_url
-  REDIS_URL: "${REDIS_URL}"           # Substituted: ssm:///riai/redis/url
-  API_SECRET_KEY: "${API_SECRET_KEY}" # Substituted: secret://API_SECRET_KEY
   
   # Multi-tenancy defaults
   APP_DEFAULT_TENANT_ID: "default"

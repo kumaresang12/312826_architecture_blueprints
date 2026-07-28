@@ -1,0 +1,102 @@
+# =============================================================================
+# ArgoCD Application for Golden FastAPI Template
+# =============================================================================
+# Single Application - deploy to each environment's ArgoCD instance.
+#
+# Each environment has its own ArgoCD, so:
+# - No namespace suffixes needed (just "golden-fastapi")
+# - No ApplicationSet required
+# - Environment values defined inline or via overlay
+#
+# Usage:
+#   kubectl apply -f argocd/application.yaml
+#
+# To customize per environment, either:
+# 1. Edit this file directly before applying
+# 2. Use kustomize overlays to patch values
+# 3. Use envsubst: envsubst < application.yaml | kubectl apply -f -
+# =============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: golden-fastapi
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: golden-fastapi-template
+    app.kubernetes.io/part-of: platform
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  
+  source:
+    # Git repository containing the manifests
+    repoURL: https://github.com/Accenture-NEU/312826_architecture_blueprints.git
+    targetRevision: dev  # Change to 'main' for production
+    path: python-fastapi/k8s/overlays/development  # Change per environment
+    
+    # Kustomize configuration
+    kustomize:
+      # Target namespace (same for all environments since each has own ArgoCD)
+      namespace: golden-fastapi
+      
+      # Common labels
+      commonLabels:
+        managed-by: argocd
+      
+      # Image override - set by CI/CD or manually
+      images:
+        - "golden-fastapi-template=golden-fastapi-template:latest"
+      
+      # Inline patches to inject environment values
+      # This replaces the need for External Secrets or SSM
+      patches:
+        - target:
+            kind: ConfigMap
+            name: golden-fastapi-config
+          patch: |-
+            - op: replace
+              path: /data/APP_ENVIRONMENT
+              value: "devops15"
+            - op: replace
+              path: /data/APP_LOG_LEVEL
+              value: "DEBUG"
+            - op: replace
+              path: /data/APP_DEBUG
+              value: "true"
+            - op: add
+              path: /data/KEYCLOAK_URL
+              value: "https://devops15.riai-le.accenture.com/keycloak"
+            - op: add
+              path: /data/REDIS_URL
+              value: "redis://redis.svc.cluster.local:6379"
+  
+  destination:
+    # In-cluster deployment (ArgoCD manages its own cluster)
+    server: https://kubernetes.default.svc
+    namespace: golden-fastapi
+  
+  # Sync policy
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  
+  # Ignore replica diffs when HPA is managing
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas

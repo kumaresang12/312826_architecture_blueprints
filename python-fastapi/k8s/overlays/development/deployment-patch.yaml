@@ -1,4 +1,4 @@
-# Development deployment resource patch
+# Development deployment patch
 apiVersion: apps/v1
 kind: Deployment
 metadata:
